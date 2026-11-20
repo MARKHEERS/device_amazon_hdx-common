@@ -6,8 +6,12 @@
 #
 COMMON_PATH := device/amazon/hdx-common
 
+# qcwcn Wi-Fi vendor HAL (libwifi-hal-qcom) - the same userspace the HDX used on LOS 16 with the ath6kl driver
+# (QCA vendor nl80211 commands just return "not supported" on ath6kl, which the framework tolerates).
 PRODUCT_SOONG_NAMESPACES += \
-    $(COMMON_PATH)
+    $(COMMON_PATH) \
+    hardware/qcom-caf/wlan \
+    hardware/qcom-caf/wlan/qcwcn
 
 $(call inherit-product-if-exists, vendor/amazon/hdx-common/hdx-common-vendor.mk)
 
