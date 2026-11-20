@@ -214,8 +214,8 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     libshim_atomic
 
-# DTB tool for the separate dt.img
-PRODUCT_PACKAGES += \
+# DTB tool for the separate dt.img (host tool)
+PRODUCT_HOST_PACKAGES += \
     dtbToolLineage
 
 # Seccomp
