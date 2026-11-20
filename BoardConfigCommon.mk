@@ -73,7 +73,9 @@ TARGET_RECOVERY_FSTAB := $(COMMON_PATH)/rootdir/etc/fstab.qcom
 TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"
 
 # QCOM hardware
-BOARD_USES_QCOM_HARDWARE := true
+# BOARD_USES_QCOM_HARDWARE is NOT set (same as hammerhead 23.2): with it, LineageOS's qcom config points SurfaceFlinger
+# at //hardware/qcom-caf/msm8974/display:display_intf_headers, which the legacy msm8974 display HAL doesn't provide.
+# The msm8974 HALs in hardware/qcom-caf/msm8974/* are plain Android.mk keyed on TARGET_BOARD_PLATFORM.
 BOARD_USES_SECURE_SERVICES := true
 
 # Audio (WCD9320 taiko)
