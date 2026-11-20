@@ -48,6 +48,12 @@ TARGET_KERNEL_CLANG_COMPILE := false
 TARGET_KERNEL_LLVM_BINUTILS := false
 TARGET_KERNEL_NO_GCC := false
 TARGET_KERNEL_ADDITIONAL_FLAGS := HOSTCFLAGS="-fuse-ld=lld -Wno-unused-command-line-argument"
+# Wi-Fi driver: ath6kl-3.5 (AR6004 over HSIC/USB) from device/amazon/hdx-common_compat-wireless, built against this
+# kernel as an external kbuild module -> /vendor/lib/modules/wlan.ko (replaces the old Android.mk + dlkm rule,
+# which 23.2's kati rejects). The flags select the AR6004/3.4-cfg80211 variant exactly as the old Android.mk did.
+TARGET_KERNEL_EXT_MODULE_ROOT := device/amazon
+TARGET_KERNEL_EXT_MODULES := hdx-common_compat-wireless:kbuild
+TARGET_KERNEL_ADDITIONAL_FLAGS += BUILD_ATH6KL_VER_35=1 HAVE_BUS_VOTE=1 HAVE_CFG80211=0 HAVE_CFG80211_KERNEL3_4=1 HAVE_CFG80211_KERNEL3_7=0
 TOP_PATH := $(realpath $(TOP))
 KERNEL_TOOLCHAIN := $(TOP_PATH)/prebuilts/gcc/$(HOST_OS)-x86/arm/arm-linux-androideabi-4.9/bin
 TARGET_KERNEL_CROSS_COMPILE_PREFIX := arm-linux-androideabi-

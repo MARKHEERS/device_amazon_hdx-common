@@ -186,8 +186,8 @@ PRODUCT_PACKAGES += \
     hostapd \
     wificond \
     wpa_supplicant \
-    wpa_supplicant.conf \
-    wlan.ko
+    wpa_supplicant.conf
+# (wlan.ko is built by the kernel build: TARGET_KERNEL_EXT_MODULES in BoardConfigCommon.mk)
 PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/wifi/bdata.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath6k/AR6004/hw3.0/bdata.bin \
     $(COMMON_PATH)/wifi/fw.ram.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath6k/AR6004/hw3.0/fw.ram.bin \
