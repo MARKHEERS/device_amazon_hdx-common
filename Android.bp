@@ -1,3 +1,5 @@
-subdirs = [
-    "lights",
-]
+// HDX common tree is its own Soong namespace (as hammerhead's), so the HALs copied from hammerhead
+// (e.g. android_hardware_audio_config_defaults) don't clash with same-named modules in hardware/interfaces.
+// Exported to the build via PRODUCT_SOONG_NAMESPACES in hdx-common.mk.
+soong_namespace {
+}
