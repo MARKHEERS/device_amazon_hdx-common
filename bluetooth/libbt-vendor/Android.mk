@@ -29,6 +29,7 @@ LOCAL_C_INCLUDES += \
         $(LOCAL_PATH)/include \
         external/bluetooth/bluedroid/hci/include \
         system/bt/hci/include \
+        packages/modules/Bluetooth/system/hci/include \
         $(TARGET_OUT_HEADERS)/bt/hci_qcomm_init
 
 ifeq ($(BOARD_HAS_QCA_BT_AR3002), true)
@@ -48,6 +49,9 @@ endif #WIFI_BT_STATUS_SYNC
 LOCAL_SHARED_LIBRARIES := \
         libcutils \
         liblog
+
+# a16-port: A16 removed implicit global includes; utils/Log.h comes from libutils.
+LOCAL_HEADER_LIBRARIES := libutils_headers
 
 LOCAL_MODULE := libbt-vendor
 LOCAL_CLANG := true

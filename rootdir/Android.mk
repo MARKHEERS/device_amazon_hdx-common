@@ -21,6 +21,8 @@ LOCAL_MODULE       := $(1)
 LOCAL_MODULE_CLASS := EXECUTABLES
 LOCAL_SRC_FILES    := bin/$(1)
 LOCAL_VENDOR_MODULE := true
+# These are shell scripts, not ELF binaries - skip the prebuilt ELF check (A16).
+LOCAL_CHECK_ELF_FILES := false
 include $(BUILD_PREBUILT)
 endef
 

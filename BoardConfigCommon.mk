@@ -43,6 +43,11 @@ BOARD_KERNEL_SEPARATED_DT := true
 BOARD_KERNEL_IMAGE_NAME := zImage
 BOARD_KERNEL_CMDLINE += loop.max_part=7
 TARGET_KERNEL_SOURCE := kernel/amazon/hdx-common
+# A16: thor_defconfig is only a 2-line VARIANT FRAGMENT (ARCH_MSM8974_THOR + SND_SOC),
+# not a standalone config, and the TARGET_KERNEL_VARIANT_CONFIG merge is not applied by
+# this build. So the required CONFIG_ARCH_MSM8974_THOR=y / CONFIG_SND_SOC_MSM8974_THOR=y
+# are baked directly into hdx-common_defconfig (kernel a16-port) and we use that complete
+# 1746-line base. (53 thor-gated files depend on THOR: battery, qpnp-charger, mdss_dsi panel...)
 TARGET_KERNEL_CONFIG := hdx-common_defconfig
 TARGET_KERNEL_CLANG_COMPILE := false
 TARGET_KERNEL_LLVM_BINUTILS := false
@@ -60,6 +65,15 @@ TARGET_KERNEL_CROSS_COMPILE_PREFIX := arm-linux-androideabi-
 
 # HDX bootloader: old dtb compatibility + signature exploit (keeps the unlocked aboot booting our images)
 BOARD_CUSTOM_BOOTIMG_MK := $(COMMON_PATH)/mkboot.mk
+# thor's boot.img is kernelless (aboot loads the kernel separately) - boot.img = ramdisk+dt only.
+# Match recovery to boot: exclude the 5.3MB kernel so recovery.img (~9.3MB) fits the 10MB recovery
+# partition instead of 14.8MB. Without this, kernel(5.3MB)+ramdisk(8.7MB) overflows p18.
+BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true
+# Compress ramdisks with xz, not gzip: the OTA/releasetools recovery supports lz4/xz/gzip and
+# thor's kernel decompresses gzip/bzip2/lzma - the only shared efficient format is xz (kernel
+# now has CONFIG_RD_XZ). xz recovery ramdisk = ~8.3MB (vs gzip 12.6MB) so kernelless recovery.img
+# (~8.9MB) fits the 10MB recovery partition. gzip was the only overlap before and was too big.
+BOARD_RAMDISK_USE_XZ := true
 
 # Partitions - NEW layout made by scripts/hdx_repart.sh (system 3.5 GiB, cache 128 MiB)
 BOARD_BOOTIMAGE_PARTITION_SIZE     := 0xA00000
@@ -76,7 +90,9 @@ TARGET_FS_CONFIG_GEN := $(COMMON_PATH)/config.fs
 
 # Recovery
 TARGET_RECOVERY_FSTAB := $(COMMON_PATH)/rootdir/etc/fstab.qcom
-TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"
+# A16: unquoted — embedded quotes make soong emit invalid JSON (""RGBX_8888"") in
+# soong.*.extra.variables, breaking product_config.json generation.
+TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 
 # QCOM hardware
 # BOARD_USES_QCOM_HARDWARE is NOT set (same as hammerhead 23.2): with it, LineageOS's qcom config points SurfaceFlinger
@@ -150,6 +166,9 @@ DEVICE_MATRIX_FILE := $(COMMON_PATH)/compatibility_matrix.xml
 # SELinux (start permissive via cmdline; policies from sepolicy-legacy + HDX)
 include device/qcom/sepolicy-legacy/sepolicy.mk
 BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy
+# a16-port: declare vendor_hal_soter (system_ext PUBLIC so it is concatenated before the
+# shared lineage qcom private platform_app.te that uses it) - sepolicy-legacy never declares it.
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy_system_ext
 SELINUX_IGNORE_NEVERALLOWS := true
 
 MALLOC_SVELTE := true

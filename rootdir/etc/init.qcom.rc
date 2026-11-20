@@ -221,7 +221,7 @@ on post-fs-data
     mkdir /data/misc/location/mq 0770 gps gps
     mkdir /data/misc/location/xtwifi 0770 gps gps
     mkdir /data/misc/location/gpsone_d 0770 system gps
-    mkdir /data/misc/location/quipc 0770 gps system/
+    mkdir /data/misc/location/quipc 0770 gps system
     mkdir /data/misc/location/gsiff 0770 gps gps
 
     # Create directory from IMS services
@@ -485,7 +485,10 @@ service ptt_ffbm /vendor/bin/ptt_socket_app -f -d
 service fm_dl /system/bin/sh /vendor/bin/init.qcom.fm.sh
     class late_start
     user root
-    group system fm_radio
+    # A16: dropped undefined 'fm_radio' AID (not in AOSP android_filesystem_config.h
+    # nor thor config.fs) so host_init_verifier passes. FM access group is a
+    # post-boot concern; redefine as an OEM AID in config.fs if FM is wired up.
+    group system
     disabled
     oneshot
 

@@ -27,7 +27,8 @@ include $(CLEAR_VARS)
 LOCAL_SRC_FILES := shim_atomic.cpp
 LOCAL_MODULE := libshim_atomic
 LOCAL_MODULE_TAGS := optional
-LOCAL_SHARED_LIBRARIES := liblog
+# a16-port: cutils/atomic.h (used by shim_atomic.cpp) comes from libcutils.
+LOCAL_SHARED_LIBRARIES := liblog libcutils
 LOCAL_MODULE_CLASS := SHARED_LIBRARIES
 LOCAL_PROPRIETARY_MODULE := true
 include $(BUILD_SHARED_LIBRARY)
