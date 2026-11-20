@@ -1,0 +1,16 @@
+# ath6kl_watchdog - fallback Wi-Fi firmware-crash recovery for the Kindle Fire HDX (see /vendor/bin/ath6kl_watchdog.sh)
+# su domain exists only on userdebug/eng builds; on a user build init just fails to start it (harmless).
+# On by default (persist.vendor.hdx.wifi_watchdog=1 in vendor build.prop); "setprop persist.vendor.hdx.wifi_watchdog 0"
+# stops it now and keeps it off after reboots.
+service vendor.ath6kl_watchdog /vendor/bin/ath6kl_watchdog.sh
+    class late_start
+    user root
+    group root wifi
+    seclabel u:r:su:s0
+    disabled
+
+on property:sys.boot_completed=1 && property:persist.vendor.hdx.wifi_watchdog=1
+    start vendor.ath6kl_watchdog
+
+on property:persist.vendor.hdx.wifi_watchdog=0
+    stop vendor.ath6kl_watchdog

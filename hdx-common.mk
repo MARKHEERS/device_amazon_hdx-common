@@ -49,6 +49,10 @@ PRODUCT_PACKAGES += \
     ueventd.qcom.rc \
     init.recovery.qcom.rc
 
+# Android 16 first-stage init reads /fstab.qcom from the boot ramdisk to mount /system (fstab "first_stage_mount")
+PRODUCT_COPY_FILES += \
+    $(COMMON_PATH)/rootdir/etc/fstab.qcom:$(TARGET_COPY_OUT_RAMDISK)/fstab.qcom
+
 # Audio (WCD9320)
 PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/audio/acdb/MTP_Bluetooth_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/acdbdata/MTP/MTP_Bluetooth_cal.acdb \
@@ -183,8 +187,16 @@ PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/wifi/fw.ram.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath6k/AR6004/hw3.0/fw.ram.bin \
     $(COMMON_PATH)/wifi/wpa_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant_overlay.conf \
     $(COMMON_PATH)/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf
+# AR6004 firmware 3.5.0.574 crashes on Hotspot 2.0 GAS frames (ANQP / icon queries to Passpoint APs) - proven on
+# LOS 16 2026-11-19. The Wi-Fi module patch (patches/packages_modules_Wifi) sends none when this is true.
 PRODUCT_PROPERTY_OVERRIDES += \
-    wifi.interface=wlan0
+    wifi.interface=wlan0 \
+    ro.wifi.disable_hs20_gas=true \
+    persist.vendor.hdx.wifi_watchdog=1
+# Fallback firmware-crash watchdog (userdebug; see wifi/ath6kl_watchdog.sh)
+PRODUCT_COPY_FILES += \
+    $(COMMON_PATH)/wifi/ath6kl_watchdog.sh:$(TARGET_COPY_OUT_VENDOR)/bin/ath6kl_watchdog.sh \
+    $(COMMON_PATH)/wifi/ath6kl_watchdog.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/ath6kl_watchdog.rc
 
 # Light (backlight), power, health, usb, keymaster, gatekeeper, drm
 PRODUCT_PACKAGES += \

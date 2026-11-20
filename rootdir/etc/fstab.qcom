@@ -1,18 +1,27 @@
-# Android fstab file.
-# The filesystem that contains the filesystem checker binary (typically /system) cannot
-# specify MF_CHECK, and must come before any filesystems that do specify MF_CHECK
-
-# Currently we dont have e2fsck compiled. So fs check would failed.
+# Android fstab file - Kindle Fire HDX (thor/apollo), LineageOS 23.2 / Android 16
+# Changes from the LineageOS 16 HDX fstab (each checked against Android 16 fs_mgr and the hammerhead 23.2 fstab):
+#  - /system: "recoveryonly" -> "first_stage_mount". Android 16 has no system-as-root boot image any more; the ramdisk's
+#    first-stage init mounts /system from this fstab (a copy is installed in the ramdisk as /fstab.qcom, found through
+#    androidboot.hardware=qcom).
+#  - /data: "encryptable=footer" removed. Full-disk encryption was deleted from Android (13+) and fs_mgr rejects it;
+#    file-based encryption needs fscrypt, which the HDX 3.4 kernel does not have. /data is unencrypted, same as the
+#    hammerhead 23.2 build. "length=-16384" kept so the 16 KiB at the end of userdata (old crypto footer, which TWRP
+#    for the HDX also expects) is never overwritten. "latemount" added: /data is mounted by "mount_all --late"
+#    after hwservicemanager is up (init.qcom.rc on late-fs).
+#  - zram swap added (kernel has CONFIG_ZRAM, CONFIG_ZRAM_LZ4_COMPRESS, CONFIG_ZSMALLOC). 2 GB RAM like hammerhead,
+#    so the same 1.39 GiB size is used. Enabled by swapon_all on boot_completed.
+#  - modem/firmware line kept as on LOS 16.
 
 #<src>                                                <mnt_point>  <type>  <mnt_flags and options>                                                                           <fs_mgr_flags>
-/dev/block/platform/msm_sdcc.1/by-name/system         /system      ext4    ro,barrier=1                                                                                      wait,recoveryonly
-/dev/block/platform/msm_sdcc.1/by-name/userdata       /data        ext4    rw,nosuid,nodev,noatime,noauto_da_alloc,nobarrier                                                 wait,check,formattable,encryptable=footer,length=-16384
-/dev/block/platform/msm_sdcc.1/by-name/userdata       /data        f2fs    noatime,nosuid,nodev,rw,inline_xattr                                                              wait,check,formattable,encryptable=footer,length=-16384
+/dev/block/platform/msm_sdcc.1/by-name/system         /system      ext4    ro,barrier=1                                                                                      wait,first_stage_mount
+/dev/block/platform/msm_sdcc.1/by-name/userdata       /data        ext4    rw,nosuid,nodev,noatime,noauto_da_alloc,nobarrier                                                 latemount,wait,check,formattable,length=-16384
+/dev/block/platform/msm_sdcc.1/by-name/userdata       /data        f2fs    noatime,nosuid,nodev,rw,inline_xattr                                                              latemount,wait,check,formattable,length=-16384
 /dev/block/platform/msm_sdcc.1/by-name/cache          /cache       ext4    rw,noatime,nosuid,nodev,barrier=1,data=ordered                                                    wait,check,formattable
 /dev/block/platform/msm_sdcc.1/by-name/cache          /cache       f2fs    noatime,nosuid,nodev,rw,inline_xattr                                                              wait,check,formattable
-/dev/block/platform/msm_sdcc.1/by-name/persist        /persist     ext4    nosuid,nodev,barrier=1,noauto_da_alloc                                                            wait
+/dev/block/platform/msm_sdcc.1/by-name/persist        /persist     ext4    nosuid,nodev,barrier=1,noauto_da_alloc                                                            wait,notrim
 /dev/block/platform/msm_sdcc.1/by-name/boot           /boot        emmc    defaults                                                                                          defaults
 /dev/block/platform/msm_sdcc.1/by-name/recovery       /recovery    emmc    defaults                                                                                          defaults
 /dev/block/platform/msm_sdcc.1/by-name/misc           /misc        emmc    defaults                                                                                          defaults
-/dev/block/platform/msm_sdcc.1/by-name/modem          /firmware    vfat    ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0      wait
-/devices/platform/xhci-hcd/usb*              auto         auto    defaults                                                                                                   voldmanaged=usb:auto
+/dev/block/platform/msm_sdcc.1/by-name/modem          /firmware    vfat    ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0      wait,notrim
+/devices/platform/xhci-hcd/usb*                       auto         auto    defaults                                                                                          voldmanaged=usb:auto
+/dev/block/zram0                                      none         swap    defaults                                                                                          zramsize=1494450176,max_comp_streams=4
