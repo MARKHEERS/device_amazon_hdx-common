@@ -258,3 +258,7 @@ $(call inherit-product, frameworks/native/build/tablet-7in-xhdpi-2048-dalvik-hea
 # Launched with KitKat (Fire OS 4), non-A/B
 $(call inherit-product, $(SRC_TARGET_DIR)/product/product_launched_with_k.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
+
+# Camera (legacy HAL1 bring-up): binderized provider@2.4 loads camera.msm8974.so
+PRODUCT_PACKAGES += \
+    android.hardware.camera.provider@2.4-service
