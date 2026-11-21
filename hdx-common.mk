@@ -264,5 +264,7 @@ PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-service \
     android.hardware.camera.provider@2.4-impl
 
-# Baked-in MindTheGapps (genuine Google apps) - vendor/gapps blobs are working-tree only
 
+
+# Baked-in MindTheGapps (genuine Google apps) - vendor/gapps blobs are working-tree only
+$(call inherit-product-if-exists, vendor/gapps/mtg.mk)
