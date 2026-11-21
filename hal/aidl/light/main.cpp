@@ -45,59 +45,25 @@ std::shared_ptr<Lights> createLightsService() {
         return NULL;
     }
 
+    /* The RGB notification LED sysfs nodes are optional on thor: this kernel
+     * exposes lcd-backlight but not /sys/class/leds/{red,green,blue}. If a node
+     * is absent the ofstream stays in a fail state and writes to it become
+     * harmless no-ops (see Lights.cpp). Do NOT abort the HAL over a missing
+     * notification LED - returning NULL kills the service, LightsService then
+     * blocks system_server during boot, and the watchdog reboots the device.
+     * Only the backlight (opened above) is required. */
     std::ofstream rLedBrightness(kRLedBrightnessPath);
-    if (!rLedBrightness) {
-        LOG(ERROR) << "Failed to open " << kRLedBrightnessPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
+    if (!rLedBrightness)
+        LOG(WARNING) << "Notification LED unavailable: " << kRLedBrightnessPath;
 
     std::ofstream gLedBrightness(kGLedBrightnessPath);
-    if (!gLedBrightness) {
-        LOG(ERROR) << "Failed to open " << kGLedBrightnessPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
-
     std::ofstream bLedBrightness(kBLedBrightnessPath);
-    if (!bLedBrightness) {
-        LOG(ERROR) << "Failed to open " << kBLedBrightnessPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
-
     std::ofstream rLedTimeout(kRLedTimeoutPath);
-    if (!rLedTimeout) {
-        LOG(ERROR) << "Failed to open " << kRLedTimeoutPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
-
     std::ofstream gLedTimeout(kGLedTimeoutPath);
-    if (!gLedTimeout) {
-        LOG(ERROR) << "Failed to open " << kGLedTimeoutPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
-
     std::ofstream bLedTimeout(kBLedTimeoutPath);
-    if (!bLedTimeout) {
-        LOG(ERROR) << "Failed to open " << kBLedTimeoutPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
-
     std::ofstream rLedLocked(kRLedLockedPath);
-    if (!rLedLocked) {
-        LOG(ERROR) << "Failed to open " << kRLedLockedPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
-
     std::ofstream gLedLocked(kGLedLockedPath);
-    if (!gLedLocked) {
-        LOG(ERROR) << "Failed to open " << kGLedLockedPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
-
     std::ofstream bLedLocked(kBLedLockedPath);
-    if (!bLedLocked) {
-        LOG(ERROR) << "Failed to open " << kBLedLockedPath << ". Error: " << errno << " - " << strerror(errno);
-        return NULL;
-    }
 
     return ndk::SharedRefBase::make<Lights>(std::move(backlight),
                                             std::move(rLedBrightness),
