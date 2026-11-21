@@ -35,4 +35,15 @@ $(WCD9320_SYMLINKS):
 	tf=$(notdir $@); if [ "$$tf" = "wcd9320_mbhc.bin" ]; then tf="mbhc.bin"; fi; ln -sf /data/misc/audio/$$tf $@
 ALL_DEFAULT_INSTALLED_MODULES += $(WCD9320_SYMLINKS)
 
+# a16-port: legacy vendor blobs have DT_NEEDED "libstdc++.so" but A16 ships the
+# vendor C++ runtime as libstdc++_vendor.so. Symlink so the ~120 blobs resolve
+# their SONAME. (Missing symbols like lab126_log_write come from the wired shim
+# libs in libshims/, not from here.)
+LIBSTDCPP_VENDOR_SYMLINK := $(TARGET_OUT_VENDOR)/lib/libstdc++.so
+$(LIBSTDCPP_VENDOR_SYMLINK):
+	@mkdir -p $(dir $@)
+	@rm -rf $@
+	$(hide) ln -sf libstdc++_vendor.so $@
+ALL_DEFAULT_INSTALLED_MODULES += $(LIBSTDCPP_VENDOR_SYMLINK)
+
 endif

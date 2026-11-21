@@ -87,6 +87,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
 	persist.sys.wfd.virtual=0 \
 	ro.usb.vid=1949 \
 	persist.sys.usb.config=mtp,adb \
+	ro.adb.secure=0 \
 	com.msm_enhancement=true \
 	ro.wifi.standby.dtim=3 \
 	ro.recovery.wl.maxstore=524288 \
