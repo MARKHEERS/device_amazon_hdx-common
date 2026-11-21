@@ -263,3 +263,6 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-service \
     android.hardware.camera.provider@2.4-impl
+
+# Baked-in MindTheGapps (genuine Google apps) - vendor/gapps blobs are working-tree only
+
