@@ -1,30 +1,17 @@
+// thor libshim: provide legacy SSL_ctrl() for old AR6004/qcom vendor blobs.
+//
+// A16's BoringSSL replaced OpenSSL's SSL_ctrl() dispatcher with individual
+// setter/getter functions, but 2013-era thor blobs still import SSL_ctrl.
+// Everything else the old blobs reference -- RSA_verify_PKCS1_PSS[_mgf1],
+// EVP_{En,De}cryptFinal[_ex], ENGINE_cleanup, CONF_modules_unload,
+// OBJ_cleanup -- is still exported by BoringSSL with a compatible ABI, so
+// SSL_ctrl is the only symbol that needs shimming here. (The old shim also
+// redefined those plus CRYPTO_malloc/realloc/free, which now only collide
+// with the BoringSSL headers -- removed.)
 #include <openssl/ssl.h>
-#include <openssl/rsa.h>
-#include <openssl/mem.h>
+#include <openssl/ssl3.h>
 
-extern "C" int RSA_verify_PKCS1_PSS_mgf1(RSA *rsa, const uint8_t *mHash,
-                              const EVP_MD *Hash, const EVP_MD *mgf1Hash,
-                              const uint8_t *EM, int sLen);
-
-
-extern "C" int RSA_verify_PKCS1_PSS(RSA *rsa, const unsigned char *mHash,
-                         const EVP_MD *Hash, const unsigned char *EM,
-                         int sLen) {
-    return RSA_verify_PKCS1_PSS_mgf1(rsa, mHash, Hash, NULL, EM, sLen);
-}
-
-extern "C" int EVP_EncryptFinal_ex(EVP_CIPHER_CTX *ctx, uint8_t *out, int *out_len);
-
-extern "C" int EVP_EncryptFinal(EVP_CIPHER_CTX *ctx, uint8_t *out, int *out_len) {
-    return EVP_EncryptFinal_ex(ctx, out, out_len);
-}
-
-extern "C" int EVP_DecryptFinal_ex(EVP_CIPHER_CTX *ctx, unsigned char *out, int *out_len);
-
-extern "C" int EVP_DecryptFinal(EVP_CIPHER_CTX *ctx, unsigned char *out, int *out_len) {
-    return EVP_DecryptFinal_ex(ctx, out, out_len);
-}
-
+// Legacy OpenSSL SSL_ctrl() command numbers (from openssl/ssl.h, OpenSSL 1.0.x).
 #define OPENSSL_CTRL_SET_MSG_CALLBACK_ARG   16
 #define OPENSSL_CTRL_OPTIONS                32
 #define OPENSSL_CTRL_MODE                   33
@@ -38,70 +25,51 @@ extern "C" int EVP_DecryptFinal(EVP_CIPHER_CTX *ctx, unsigned char *out, int *ou
 #define OPENSSL_CTRL_CLEAR_MODE             78
 
 extern "C" long SSL_ctrl(SSL *s, int cmd, long larg, void *parg) {
-	long l;
+    long l;
 
-	switch (cmd) {
-		case OPENSSL_CTRL_GET_READ_AHEAD:
-			return SSL_get_read_ahead(s);
+    switch (cmd) {
+        case OPENSSL_CTRL_GET_READ_AHEAD:
+            return SSL_get_read_ahead(s);
 
-		case OPENSSL_CTRL_SET_READ_AHEAD:
-			l = SSL_get_read_ahead(s);
-			SSL_set_read_ahead(s, (int)larg);
-			return l;
+        case OPENSSL_CTRL_SET_READ_AHEAD:
+            l = SSL_get_read_ahead(s);
+            SSL_set_read_ahead(s, (int)larg);
+            return l;
 
-		case OPENSSL_CTRL_SET_MSG_CALLBACK_ARG:
-			SSL_set_msg_callback_arg(s, parg);
-			return 1;
+        case OPENSSL_CTRL_SET_MSG_CALLBACK_ARG:
+            SSL_set_msg_callback_arg(s, parg);
+            return 1;
 
-		case OPENSSL_CTRL_OPTIONS:
-			return SSL_set_options(s, larg);
+        case OPENSSL_CTRL_OPTIONS:
+            return (long)SSL_set_options(s, (uint32_t)larg);
 
-		case OPENSSL_CTRL_CLEAR_OPTIONS:
-			return SSL_clear_options(s, larg);
+        case OPENSSL_CTRL_CLEAR_OPTIONS:
+            return (long)SSL_clear_options(s, (uint32_t)larg);
 
-		case OPENSSL_CTRL_MODE:
-			return SSL_set_mode(s, larg);
+        case OPENSSL_CTRL_MODE:
+            return (long)SSL_set_mode(s, (uint32_t)larg);
 
-		case OPENSSL_CTRL_CLEAR_MODE:
-			return SSL_clear_mode(s, larg);
+        case OPENSSL_CTRL_CLEAR_MODE:
+            return (long)SSL_clear_mode(s, (uint32_t)larg);
 
-		case OPENSSL_CTRL_GET_MAX_CERT_LIST:
-			return SSL_get_max_cert_list(s);
+        case OPENSSL_CTRL_GET_MAX_CERT_LIST:
+            return (long)SSL_get_max_cert_list(s);
 
-		case OPENSSL_CTRL_SET_MAX_CERT_LIST:
-			l = SSL_get_max_cert_list(s);
-			SSL_set_max_cert_list(s, larg);
-			return l;
+        case OPENSSL_CTRL_SET_MAX_CERT_LIST:
+            l = (long)SSL_get_max_cert_list(s);
+            SSL_set_max_cert_list(s, larg);
+            return l;
 
-		case OPENSSL_CTRL_SET_MAX_SEND_FRAGMENT:
-			if (larg < 512 || larg > SSL3_RT_MAX_PLAIN_LENGTH)
-				return 0;
-			SSL_set_max_send_fragment(s, larg);
-			return 1;
+        case OPENSSL_CTRL_SET_MAX_SEND_FRAGMENT:
+            if (larg < 512 || larg > SSL3_RT_MAX_PLAIN_LENGTH)
+                return 0;
+            SSL_set_max_send_fragment(s, (uint16_t)larg);
+            return 1;
 
-		case OPENSSL_CTRL_GET_RI_SUPPORT:
-			//if (s->s3)
-				return SSL_get_secure_renegotiation_support(s);
-			//else return 0;
+        case OPENSSL_CTRL_GET_RI_SUPPORT:
+            return SSL_get_secure_renegotiation_support(s);
 
-		default:
-			// return(s->method->ssl_ctrl(s,cmd,larg,parg));
-			return 0;
-	}
-}
-
-extern "C" void ENGINE_cleanup(void) {}
-
-extern "C" void CONF_modules_unload(int p) {}
-
-extern "C" {
-
-
-
-
-
-
-
-void OBJ_cleanup(void) {}
-
+        default:
+            return 0;
+    }
 }
