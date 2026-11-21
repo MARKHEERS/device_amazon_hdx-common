@@ -222,9 +222,13 @@ PRODUCT_PACKAGES += \
     e2fsck \
     libion
 
-# Old-blob shims (HDX)
+# Old-blob shims (HDX): atomic (mpdecision), liblog (lab126_log_write/__vitals_log_print -
+# dozens of vendor blobs incl. sensors.hdx.so + libsensor1/libdiag), libcrypto (SSL_ctrl - ims).
+# Wired to specific blobs via TARGET_LD_SHIM_LIBS in BoardConfigCommon.mk.
 PRODUCT_PACKAGES += \
-    libshim_atomic
+    libshim_atomic \
+    libshim_liblog \
+    libshim_libcrypto
 
 # DTB tool for the separate dt.img (host tool)
 PRODUCT_HOST_PACKAGES += \
