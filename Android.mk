@@ -46,4 +46,14 @@ $(LIBSTDCPP_VENDOR_SYMLINK):
 	$(hide) ln -sf libstdc++_vendor.so $@
 ALL_DEFAULT_INSTALLED_MODULES += $(LIBSTDCPP_VENDOR_SYMLINK)
 
+# a16-port: Widevine libwvdrmengine.so DT_NEEDED libprotobuf-cpp-lite.so but A16
+# installs it versioned (libprotobuf-cpp-lite-4.25.8.so). Symlink the SONAME so the
+# drm@1.0 service stops aborting.
+LIBPROTOBUF_VENDOR_SYMLINK := $(TARGET_OUT_VENDOR)/lib/libprotobuf-cpp-lite.so
+$(LIBPROTOBUF_VENDOR_SYMLINK):
+	@mkdir -p $(dir $@)
+	@rm -rf $@
+	$(hide) ln -sf $$(cd $(dir $@) 2>/dev/null && ls libprotobuf-cpp-lite-*.so 2>/dev/null | head -1) $@
+ALL_DEFAULT_INSTALLED_MODULES += $(LIBPROTOBUF_VENDOR_SYMLINK)
+
 endif
