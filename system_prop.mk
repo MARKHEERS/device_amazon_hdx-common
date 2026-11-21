@@ -109,3 +109,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 PRODUCT_PROPERTY_OVERRIDES += \
     persist.media.treble_omx=false
+
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.hardware.sensors=hdx

@@ -140,6 +140,10 @@ WIFI_DRIVER_FW_PATH_AP              := "ap"
 WIFI_DRIVER_FW_PATH_P2P             := "p2p"
 WIFI_DRIVER_FW_PATH_PARAM           := "/sys/module/wlan/parameters/fwpath"
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
+# a16-port: AIDL wifi HAL builds chip modes from this flag; without it the
+# requested chip mode is invalid and configureChip() fails -> no STA iface.
+# AR6004 is single-radio: declare STA, and STA+AP / STA+P2P combos.
+WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 1}, {{AP}, 1}}, {{{STA}, 1}, {{P2P}, 1}}
 
 # Shims for old blobs
 TARGET_LD_SHIM_LIBS := \
