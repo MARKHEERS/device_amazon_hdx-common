@@ -111,7 +111,7 @@ def build_metal():
     arr = np.clip(arr + noise * (arr > 0), 0, 255)
     return Image.fromarray(arr.astype(np.uint8)).resize((W, H), Image.LANCZOS)
 
-def build_engraving():
+def build_engraving(full=False):
     """Fine carved detail (white = groove). All motifs are generic geometric ornament."""
     im = Image.new("L", (W * SS, H * SS), 0)
     d = ImageDraw.Draw(im)
@@ -199,6 +199,8 @@ def build_engraving():
     d.ellipse(S([PC[0]-24, PC[1]-24, PC[0]+24, PC[1]+24]), outline=255, width=w3)
     d.ellipse(S([PC[0]-9, PC[1]-9, PC[0]+9, PC[1]+9]), outline=255, width=w2)
 
+    if full:
+        return im
     return im.resize((W, H), Image.LANCZOS)
 
 def prepare(metal, lines):
