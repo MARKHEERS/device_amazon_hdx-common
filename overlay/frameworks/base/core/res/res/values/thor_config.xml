@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mjolnir look: dark theme on by default (2 = MODE_NIGHT_YES) -->
+<resources>
+    <integer name="config_defaultNightMode">2</integer>
+</resources>
