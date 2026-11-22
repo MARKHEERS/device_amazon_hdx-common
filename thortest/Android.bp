@@ -1,0 +1,14 @@
+cc_binary {
+    name: "thor_egltest",
+    srcs: ["thor_egltest.cpp"],
+    shared_libs: [
+        "libEGL",
+        "libGLESv2",
+        "libui",
+        "libutils",
+        "libcutils",
+        "liblog",
+        "libnativewindow",
+    ],
+    cflags: ["-Wall", "-Wno-unused-parameter"],
+}

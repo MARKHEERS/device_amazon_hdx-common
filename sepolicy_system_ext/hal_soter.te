@@ -1,0 +1,15 @@
+# HDX a16-port: thor does NOT ship the QTI Soter HAL (vendor_hal_soter).
+# The shared device/lineage/sepolicy/qcom/private/platform_app.te unconditionally does
+#   hal_client_domain(platform_app, vendor_hal_soter)
+# which expands to  typeattribute platform_app vendor_hal_soter_client;
+# thor uses device/qcom/sepolicy-legacy (not sepolicy_vndr/legacy-um), which does not
+# declare vendor_hal_soter, and the LineageOS qcom sepolicy.mk m4 bridge omits soter.
+# Declare the attribute family here (system_ext, same partition as platform_app) so the
+# policy compiles. No soter server/client domain exists, so this grants no access.
+# Mirrors hal_attribute(soter) with the vendor_ prefix baked in.
+attribute vendor_hal_soter;
+expandattribute vendor_hal_soter true;
+attribute vendor_hal_soter_client;
+expandattribute vendor_hal_soter_client true;
+attribute vendor_hal_soter_server;
+expandattribute vendor_hal_soter_server false;

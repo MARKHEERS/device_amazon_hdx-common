@@ -259,10 +259,19 @@ $(call inherit-product, frameworks/native/build/tablet-7in-xhdpi-2048-dalvik-hea
 $(call inherit-product, $(SRC_TARGET_DIR)/product/product_launched_with_k.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 
-# Camera (legacy HAL1 bring-up): binderized provider@2.4 loads camera.msm8974.so
+# Camera: binderized provider@2.4 loads our FROM-SOURCE camera.msm8974.so (HAL1+HAL3,
+# built from hardware/qcom/camera lineage-22.2 against A16 - replaces the ABI-dead 2014 blob).
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-service \
-    android.hardware.camera.provider@2.4-impl
+    android.hardware.camera.provider@2.4-impl \
+    camera.msm8974 \
+    libmmcamera_interface \
+    libmmjpeg_interface \
+    libqomx_core
 
 
 
+
+# thor: LineageOS 16 style root access (su daemon + Developer options menu)
+PRODUCT_PACKAGES += \
+    su

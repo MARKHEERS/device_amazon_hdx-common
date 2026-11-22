@@ -100,6 +100,15 @@ TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 # The msm8974 HALs in hardware/qcom-caf/msm8974/* are plain Android.mk keyed on TARGET_BOARD_PLATFORM.
 BOARD_USES_SECURE_SERVICES := true
 
+# Camera HAL (hardware/qcom/camera, from-source camera.msm8974.so) locates qcom display/media
+# headers via these; qcom-caf msm8974 uses per-platform subdirs.
+SRC_DISPLAY_HAL_DIR := hardware/qcom-caf/msm8974/display/msm8974
+SRC_MEDIA_HAL_DIR := hardware/qcom-caf/msm8974/media/msm8998
+# Userspace camera UAPI shim: thor's media/* kernel headers + msm_ion, with the
+# newer msm8998-era camera symbols (G_SESSION_ID, user_buf_cont, etc.) spliced in,
+# so the lineage-22.2 QCamera stack compiles. media-only => <linux/*> still from bionic.
+TARGET_CAMERA_UAPI := device/amazon/hdx-common/camera-uapi
+
 # Audio (WCD9320 taiko)
 BOARD_USES_ALSA_AUDIO := true
 AUDIO_FEATURE_ENABLED_FLUENCE := true
@@ -175,7 +184,6 @@ TARGET_LD_SHIM_LIBS := \
     /system/vendor/bin/usbhub|libshim_liblog.so \
     /system/vendor/bin/usbhub_init|libshim_liblog.so \
     /system/vendor/bin/wcnss_filter|libshim_liblog.so \
-    /system/vendor/lib/hw/camera.msm8974.so|libshim_liblog.so \
     /system/vendor/lib/hw/keystore.amzn.qcom.so|libshim_liblog.so \
     /system/vendor/lib/hw/sensors.hdx.so|libshim_liblog.so \
     /system/vendor/lib/lib-imsdpl.so|libshim_libcrypto.so \
@@ -220,7 +228,6 @@ TARGET_LD_SHIM_LIBS := \
     /system/vendor/lib/libmmcamera2_stats_modules.so|libshim_liblog.so \
     /system/vendor/lib/libmmcamera2_vpe_module.so|libshim_liblog.so \
     /system/vendor/lib/libmmcamera_imglib.so|libshim_liblog.so \
-    /system/vendor/lib/libmmcamera_interface.so|libshim_liblog.so \
     /system/vendor/lib/libmmgesture-bus2.so|libshim_liblog.so \
     /system/vendor/lib/libmmhttpstack.so|libshim_liblog.so \
     /system/vendor/lib/libmmiipstreammmihttp.so|libshim_liblog.so \
@@ -228,7 +235,6 @@ TARGET_LD_SHIM_LIBS := \
     /system/vendor/lib/libmmipstreamnetwork.so|libshim_liblog.so \
     /system/vendor/lib/libmmipstreamsourcehttp.so|libshim_liblog.so \
     /system/vendor/lib/libmmipstreamutils.so|libshim_liblog.so \
-    /system/vendor/lib/libmmjpeg_interface.so|libshim_liblog.so \
     /system/vendor/lib/libmmosal.so|libshim_liblog.so \
     /system/vendor/lib/libmmparser.so|libshim_liblog.so \
     /system/vendor/lib/libmmrtpdecoder.so|libshim_liblog.so \
@@ -240,7 +246,6 @@ TARGET_LD_SHIM_LIBS := \
     /system/vendor/lib/libqmi_client_qmux.so|libshim_liblog.so \
     /system/vendor/lib/libqmi_csi.so|libshim_liblog.so \
     /system/vendor/lib/libqmi_csvt_srvc.so|libshim_liblog.so \
-    /system/vendor/lib/libqomx_core.so|libshim_liblog.so \
     /system/vendor/lib/libril-lab126qmi.so|libshim_liblog.so \
     /system/vendor/lib/libsensor1.so|libshim_liblog.so \
     /system/vendor/lib/libsensor_reg.so|libshim_liblog.so \

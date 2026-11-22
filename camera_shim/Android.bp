@@ -1,0 +1,29 @@
+// thor camera shim: minimal vendor libcamera_client providing ONLY
+// android::CameraParameters, which the 2014 FireOS HAL1 blob
+// (camera.msm8974.so) imports. Avoids the real libcamera_client's
+// binder/gui/fmq dependency cascade that cannot resolve in the vendor
+// linker namespace on Android 16. Deps: libutils/libcutils/liblog only.
+cc_library_shared {
+    name: "libcamera_client_hdxshim",
+    stem: "libcamera_client",
+    vendor: true,
+    srcs: [
+        "CameraParameters.cpp",
+        "CameraParameters2.cpp",
+    ],
+    include_dirs: [
+        "frameworks/av/camera/include",
+        "frameworks/native/libs/arect/include",
+        "frameworks/native/libs/nativebase/include",
+        "system/core/libsystem/include",
+    ],
+    shared_libs: [
+        "libutils",
+        "libcutils",
+        "liblog",
+    ],
+    cflags: [
+        "-Wno-unused-parameter",
+        "-Wno-error",
+    ],
+}
