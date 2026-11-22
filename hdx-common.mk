@@ -280,3 +280,7 @@ PRODUCT_PACKAGES += \
 
 # thor: Google apps baked in when the private vendor/gapps tree is present (see ~/ga5.py)
 -include vendor/gapps/gapps.mk
+
+# thor: process-group parents for the cgroup hierarchy (see rootdir/etc/thor_cgroup.rc)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/thor_cgroup.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/thor_cgroup.rc

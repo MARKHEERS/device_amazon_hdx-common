@@ -1,0 +1,8 @@
+# thor: the 3.4 kernel has no real cgroup v2, so nothing creates the "apps" and "system" parents that
+# libprocessgroup puts per-process groups under. Without them createProcessGroup() fails; that is
+# non-fatal for normal app starts but FATAL in system_server for WebView-zygote / app-zygote children
+# (ProcessList.startProcess -> AssertionError "Unable to create process group") = system_server crash
+# loop as soon as any app starts a WebView renderer.
+on init
+    mkdir /sys/fs/cgroup/apps 0775 system system
+    mkdir /sys/fs/cgroup/system 0775 system system
