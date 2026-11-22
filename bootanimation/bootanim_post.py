@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter
 SRC = "/mnt/c/AI/PROJECT/FIRE_HDX/bootanimation/render"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/home/builder/bootanim_out"
 W, H, FPS, LOOP = 900, 1200, 15, 30
-HIT = (470, 118)                       # where the bolt meets the top of the head (pixels)
+HIT = (455, 134)                       # where the bolt meets the top of the head (pixels)
 BLUE = np.array([60, 140, 255], dtype=np.float32)
 
 def load(name):
