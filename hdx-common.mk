@@ -277,3 +277,6 @@ PRODUCT_PACKAGES += \
     su \
     ThorTweaks \
     OpenCamera
+
+# thor: Google apps baked in when the private vendor/gapps tree is present (see ~/ga5.py)
+-include vendor/gapps/gapps.mk
