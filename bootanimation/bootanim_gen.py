@@ -1,145 +1,197 @@
 #!/usr/bin/env python3
-"""Mjolnir boot animation for thor (Kindle Fire HDX 7) - original procedural art.
+"""Mjolnir boot animation for thor (Kindle Fire HDX 7) - ORIGINAL procedural art, v2.
 
-part0 (loops while booting): steel hammer, engraved lines pulse blue.
-part1 (plays once at the end): a lightning bolt strikes the head, flash, lines stay lit.
-Output: bootanimation.zip (stored, as Android requires) + preview.png contact sheet.
+Brief (Mark): hammer only; reflective 3D metal; no blue at rest; when it pulses, blue light
+shines from BEHIND the fine detail work (the carved grooves), like a backlight; a lightning
+bolt strikes at the end. Nothing here is traced or copied from any existing artwork.
+
+part0 (loops while booting): backlight breathes behind the engraving.
+part1 (plays once at the end): bolt strikes the head, flash, engraving stays lit.
+Output: bootanimation.zip (stored) + preview.png contact sheet.
 """
 import math, os, random, shutil, sys, zipfile
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
+from PIL import Image, ImageDraw, ImageFilter
 
-W, H, SS = 900, 1200, 2            # frame size, supersampling factor
+W, H, SS = 900, 1200, 2
 FPS, LOOP, STRIKE = 15, 30, 26
 OUT = sys.argv[1] if len(sys.argv) > 1 else "bootanim_out"
-BLUE = np.array([70, 150, 255], dtype=np.float32)
-cx = W // 2
+BLUE = np.array([45, 125, 255], dtype=np.float32)
+cx, HY = W // 2, 338                 # centre x, centre y of the head
 
-def S(v):                           # scale a coordinate (or list of points) for supersampling
+def S(v):
     if isinstance(v, (list, tuple)):
         return type(v)(S(x) for x in v)
     return v * SS
 
-def poly_mask(points):
+def mask_of(points):
     m = Image.new("L", (W * SS, H * SS), 0)
     ImageDraw.Draw(m).polygon([tuple(S(list(p))) for p in points], fill=255)
-    return m
+    return np.asarray(m, dtype=np.float32) / 255
 
-def grad(top, bottom, left=None, right=None):
-    """Steel shading: vertical light->dark, optional horizontal 'cylinder' highlight."""
-    y = np.linspace(0, 1, H * SS, dtype=np.float32)[:, None]
-    x = np.linspace(0, 1, W * SS, dtype=np.float32)[None, :]
-    g = top + (bottom - top) * y + 0 * x
-    if left is not None:
-        c = (x - left) / max(1e-6, (right - left))
-        g = g * (0.55 + 0.6 * np.exp(-((c - 0.38) ** 2) / 0.05))
-    return np.clip(g, 0, 255)
+def smooth(a, b, t):
+    t = np.clip((t - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
 
-# ---------------------------------------------------------------- geometry
-HEAD = [(cx-270,250),(cx-240,215),(cx+240,215),(cx+270,250),(cx+270,420),(cx+240,455),(cx-240,455),(cx-270,420)]
-FACE_L = [(cx-270,250),(cx-240,215),(cx-205,215),(cx-205,455),(cx-240,455),(cx-270,420)]
-FACE_R = [(cx+270,250),(cx+240,215),(cx+205,215),(cx+205,455),(cx+240,455),(cx+270,420)]
-COLLAR = [(cx-70,455),(cx+70,455),(cx+55,500),(cx-55,500)]
-HANDLE = [(cx-36,500),(cx+36,500),(cx+32,930),(cx-32,930)]
-POMMEL = [(cx-62,930),(cx+62,930),(cx+74,965),(cx+52,1005),(cx-52,1005),(cx-74,965)]
+YY = np.linspace(0, H, H * SS, dtype=np.float32)[:, None] + np.zeros((1, W * SS), np.float32)
+XX = np.linspace(0, W, W * SS, dtype=np.float32)[None, :] + np.zeros((H * SS, 1), np.float32)
 
-def build_hammer():
+def chrome_flat(y0, y1, dark=1.0):
+    """Polished flat plate: bright sky band, dark horizon, lighter ground + a diagonal glint."""
+    t = (YY - y0) / (y1 - y0)
+    l = 228 - 150 * smooth(0.30, 0.46, t) + 78 * smooth(0.50, 1.0, t)
+    l += 34 * np.exp(-(((XX - cx) * 0.55 - (YY - y0) + 40) ** 2) / 1800.0)
+    return l * dark
+
+def chrome_round(x0, x1, base=150.0):
+    """Polished cylinder: two specular streaks and dark edges."""
+    c = (XX - x0) / (x1 - x0)
+    return base * (0.30 + 1.05 * np.exp(-((c - 0.33) ** 2) / 0.012) + 0.42 * np.exp(-((c - 0.80) ** 2) / 0.006))
+
+# ---------------------------------------------------------------- geometry (our own design)
+HEAD   = [(cx-286,236),(cx-252,204),(cx+252,204),(cx+286,236),(cx+286,440),(cx+252,472),(cx-252,472),(cx-286,440)]
+CAP_L  = [(cx-286,236),(cx-252,204),(cx-216,204),(cx-216,472),(cx-252,472),(cx-286,440)]
+CAP_R  = [(cx+286,236),(cx+252,204),(cx+216,204),(cx+216,472),(cx+252,472),(cx+286,440)]
+COLLAR = [(cx-78,472),(cx+78,472),(cx+50,520),(cx-50,520)]
+HANDLE = [(cx-33,520),(cx+33,520),(cx+33,930),(cx-33,930)]
+RINGS  = [540, 690, 840, 918]                       # metal bands on the handle (y of top edge)
+POMMEL = [(cx-50,930),(cx+50,930),(cx+78,968),(cx+56,1012),(cx-56,1012),(cx-78,968)]
+PARTS  = [HEAD, COLLAR, HANDLE, POMMEL]
+
+def build_metal():
     img = np.zeros((H * SS, W * SS), dtype=np.float32)
     def put(points, shade):
-        m = np.asarray(poly_mask(points), dtype=np.float32) / 255
+        m = mask_of(points)
         img[:] = img * (1 - m) + shade * m
-    put(HEAD, grad(205, 95))
-    put(FACE_L, grad(150, 60)); put(FACE_R, grad(120, 45))
-    put(COLLAR, grad(170, 80, (cx-70)/W, (cx+70)/W))
-    put(HANDLE, grad(120, 70, (cx-36)/W, (cx+36)/W))
-    put(POMMEL, grad(190, 85, (cx-74)/W, (cx+74)/W))
-    im = Image.fromarray(img.astype(np.uint8))
+    put(HEAD, chrome_flat(204, 472))
+    put(CAP_L, chrome_flat(204, 472, 0.72) * (0.75 + 0.5 * smooth(cx-286, cx-216, XX)))
+    put(CAP_R, chrome_flat(204, 472, 0.50) * (1.15 - 0.5 * smooth(cx+216, cx+286, XX)))
+    put(COLLAR, chrome_round(cx-78, cx+78, 165) * (1.1 - 0.35 * smooth(472, 520, YY)))
+    put(HANDLE, chrome_round(cx-33, cx+33, 70))     # dark leather-wrapped core
+    for y in RINGS:
+        put([(cx-39,y),(cx+39,y),(cx+39,y+18),(cx-39,y+18)], chrome_round(cx-39, cx+39, 175))
+    put(POMMEL, chrome_round(cx-78, cx+78, 165) * (1.15 - 0.45 * smooth(930, 1012, YY)))
+    im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(im)
-    # bevel highlights / shadows give the head its 3D edge
-    d.line(S([(cx-205,222),(cx+205,222)]), fill=245, width=S(3))
-    d.line(S([(cx-205,448),(cx+205,448)]), fill=35, width=S(4))
-    d.line(S([(cx-205,222),(cx-205,448)]), fill=215, width=S(2))
-    d.line(S([(cx+205,222),(cx+205,448)]), fill=40, width=S(3))
-    for y in range(540, 900, 30):       # grip wraps on the handle
-        d.line(S([(cx-35,y),(cx+35,y+14)]), fill=38, width=S(5))
-        d.line(S([(cx-35,y+6),(cx+35,y+20)]), fill=150, width=S(1))
-    im = im.filter(ImageFilter.GaussianBlur(SS * 0.6))
-    # fine brushed-metal noise
-    rng = np.random.default_rng(7)
-    noise = rng.normal(0, 5, (H * SS // 2, 1)).repeat(W * SS, axis=1).repeat(2, axis=0)
+    # crisp bevel edges on the head (light on top/left, shadow on bottom/right)
+    d.line(S([(cx-216,211),(cx+216,211)]), fill=255, width=S(3))
+    d.line(S([(cx-216,465),(cx+216,465)]), fill=30, width=S(4))
+    d.line(S([(cx-216,211),(cx-216,465)]), fill=225, width=S(2))
+    d.line(S([(cx+216,211),(cx+216,465)]), fill=30, width=S(3))
+    d.line(S([(cx-252,208),(cx-284,238),(cx-284,438),(cx-252,468)]), fill=200, width=S(2))
+    for a, b in zip(RINGS[:-1], RINGS[1:]):          # crossed leather wrap between the bands
+        y = a + 24
+        while y < b - 12:
+            d.line(S([(cx-32,y),(cx+32,y+16)]), fill=28, width=S(4))
+            d.line(S([(cx-32,y+5),(cx+32,y+21)]), fill=118, width=S(1))
+            y += 22
+    for y in RINGS:
+        d.line(S([(cx-39,y+1),(cx+39,y+1)]), fill=240, width=S(1))
+        d.line(S([(cx-39,y+17),(cx+39,y+17)]), fill=25, width=S(2))
+    d.line(S([(cx-78,968),(cx+78,968)]), fill=235, width=S(2))
+    im = im.filter(ImageFilter.GaussianBlur(SS * 0.5))
+    rng = np.random.default_rng(7)                   # faint brushed grain
+    noise = rng.normal(0, 3.2, (H * SS // 2, 1)).repeat(W * SS, axis=1).repeat(2, axis=0)
     arr = np.asarray(im, dtype=np.float32)
-    mask = arr > 0
-    arr = np.clip(arr + noise * mask, 0, 255)
+    arr = np.clip(arr + noise * (arr > 0), 0, 255)
     return Image.fromarray(arr.astype(np.uint8)).resize((W, H), Image.LANCZOS)
 
 def build_engraving():
-    """White-on-black line art that will glow: border, braid, centre knot, handle spiral."""
+    """Fine carved detail (white = groove). All motifs are generic geometric ornament."""
     im = Image.new("L", (W * SS, H * SS), 0)
     d = ImageDraw.Draw(im)
-    w = S(4)
-    d.line(S([(cx-190,238),(cx+190,238),(cx+190,432),(cx-190,432),(cx-190,238)]), fill=255, width=w)
-    for phase in (0, math.pi):          # two interlaced strands on each side of the knot
-        for side in (-1, 1):
-            pts = []
-            for i in range(0, 61):
-                t = i / 60
-                x = cx + side * (70 + t * 108)
-                y = 335 + 62 * math.sin(t * 2 * math.pi * 1.5 + phase) * (1 - 0.25 * t)
-                pts.append((x * SS, y * SS))
-            d.line(pts, fill=255, width=w, joint="curve")
-    # centre knot: three interlocked arcs (a generic triple knot) inside a ring
-    R = 52
-    d.ellipse(S([cx-R-10, 335-R-10, cx+R+10, 335+R+10]), outline=255, width=w)
+    w2, w3 = S(2), S(3)
+    def curve(points, width=w2):
+        d.line([(x * SS, y * SS) for x, y in points], fill=255, width=width, joint="curve")
+    # double frame
+    for inset in (0, 9):
+        x0, x1, y0, y1 = cx-200+inset, cx+200-inset, 224+inset, 452-inset
+        curve([(x0,y0),(x1,y0),(x1,y1),(x0,y1),(x0,y0)], w3 if inset == 0 else w2)
+    # chain bands along the top and bottom of the panel
+    for y in (248, 428):
+        for x in range(cx-178, cx+179, 21):
+            d.ellipse(S([x-15, y-7, x+15, y+7]), outline=255, width=w2)
+    # centre medallion: rings, tick marks, triple knot
+    for r, wd in ((66, w3), (57, w2), (20, w2)):
+        d.ellipse(S([cx-r, HY-r, cx+r, HY+r]), outline=255, width=wd)
+    for k in range(24):
+        a = k * math.pi / 12
+        curve([(cx + 70*math.cos(a), HY + 70*math.sin(a)), (cx + 79*math.cos(a), HY + 79*math.sin(a))])
     for k in range(3):
-        a = -math.pi/2 + k * 2 * math.pi / 3
-        ox, oy = cx + 20 * math.cos(a), 335 + 20 * math.sin(a)
-        box = S([ox-30, oy-30, ox+30, oy+30])
-        d.arc(box, start=math.degrees(a)-150, end=math.degrees(a)+150, fill=255, width=w)
-    for sx in (-1, 1):                  # small corner marks
+        a = -math.pi/2 + k * 2*math.pi/3
+        ox, oy = cx + 22*math.cos(a), HY + 22*math.sin(a)
+        d.arc(S([ox-31, oy-31, ox+31, oy+31]), math.degrees(a)-152, math.degrees(a)+152, fill=255, width=w3)
+    # mirrored spiral scrolls with tendrils in the side panels
+    for side in (-1, 1):
         for sy in (-1, 1):
-            x0, y0 = cx + sx * 175, 335 + sy * 82
-            d.line(S([(x0, y0), (x0 - sx*22, y0), (x0 - sx*22, y0 - sy*22)]), fill=255, width=S(3))
-    for y in range(555, 900, 60):       # spiral on the handle
-        d.line(S([(cx-30,y),(cx+30,y+26)]), fill=255, width=S(3))
-    d.line(S([(cx-48,968),(cx+48,968)]), fill=255, width=w)
-    d.line(S([(cx-60,470),(cx+60,470)]), fill=255, width=S(3))
+            ox, oy = cx + side*132, HY + sy*36
+            pts = []
+            for i in range(0, 141):
+                t = i / 140
+                ang = t * 2.6 * 2*math.pi
+                r = 3 + 31 * t
+                pts.append((ox + side * r * math.cos(ang), oy + sy * r * math.sin(ang)))
+            curve(pts)
+            tail = [(ox + side*(34 + 30*t), oy + sy*(2 + 26*math.sin(t*math.pi) - 30*t)) for t in [i/20 for i in range(21)]]
+            curve(tail)
+            curve([(cx + side*(84 + 12*t), HY + sy*(60*t)) for t in [i/12 for i in range(13)]])
+        # small diamonds between the scrolls
+        mx = cx + side*176
+        curve([(mx, HY-16), (mx+9, HY), (mx, HY+16), (mx-9, HY), (mx, HY-16)])
+        curve([(cx + side*96, HY-9), (cx + side*104, HY), (cx + side*96, HY+9), (cx + side*88, HY), (cx + side*96, HY-9)])
+    # corner fans
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x0, y0 = cx + sx*191, HY + sy*105 - (0 if sy > 0 else 0)
+            for r in (14, 23, 32):
+                start = {(-1,-1): 0, (1,-1): 90, (1,1): 180, (-1,1): 270}[(sx, sy)]
+                d.arc(S([x0-r, y0-r, x0+r, y0+r]), start, start+90, fill=255, width=w2)
+    # collar zig-zag, ring grooves, pommel lines
+    zz = [(cx-58 + i*9.7, 484 if i % 2 == 0 else 498) for i in range(13)]
+    curve(zz)
+    for y in RINGS:
+        curve([(cx-36, y+9), (cx+36, y+9)])
+    curve([(cx-58, 986), (cx+58, 986)])
+    curve([(cx-40, 950), (cx, 962), (cx+40, 950)])
     return im.resize((W, H), Image.LANCZOS)
 
-def glow_layers(lines):
-    core = np.asarray(lines, dtype=np.float32) / 255
-    soft = np.asarray(lines.filter(ImageFilter.GaussianBlur(5)), dtype=np.float32) / 255
-    wide = np.asarray(lines.filter(ImageFilter.GaussianBlur(18)), dtype=np.float32) / 255
-    return core, soft, wide
+def prepare(metal, lines):
+    steel = np.asarray(metal, dtype=np.float32)
+    g = np.asarray(lines, dtype=np.float32) / 255
+    h = np.asarray(lines.filter(ImageFilter.GaussianBlur(1.6)), dtype=np.float32) / 255
+    emboss = (np.roll(h, 2, 0) + np.roll(h, 2, 1) - np.roll(h, -2, 0) - np.roll(h, -2, 1))
+    carved = np.clip(steel + emboss * 95 * (steel > 0), 0, 255) * (1 - 0.82 * g)   # dark cut grooves
+    spill = np.asarray(lines.filter(ImageFilter.GaussianBlur(4)), dtype=np.float32) / 255
+    halo = np.asarray(lines.filter(ImageFilter.GaussianBlur(14)), dtype=np.float32) / 255
+    body = (steel > 6).astype(np.float32)
+    return carved, g, spill * body, halo * body
 
-def compose(hammer, layers, level, flash=0.0, extra=None):
-    """level 0..1.6 = how hard the engraving glows; flash = white-blue wash; extra = bolt layer."""
-    core, soft, wide = layers
-    steel = np.asarray(hammer, dtype=np.float32)
-    rgb = np.stack([steel * 0.86, steel * 0.92, steel * 1.0], axis=-1)   # cool steel tint
-    rgb *= (1 - 0.55 * core)[..., None]                                  # dark groove when unlit
-    rgb *= 0.55 + 0.45 * min(1.0, level + flash)                         # metal brightens with light
-    g = core * 1.0 * level + soft * 0.7 * level + wide * 0.32 * level
-    rgb += g[..., None] * BLUE
-    rgb += (core * max(0.0, level - 0.8) * 1.2)[..., None] * 255       # white-hot centre of lines
+def compose(prep, level, flash=0.0, extra=None):
+    """level = backlight strength behind the grooves (0 = plain metal, no blue anywhere)."""
+    carved, g, spill, halo = prep
+    rgb = np.stack([carved * 0.97, carved * 0.99, carved * 1.0], axis=-1)       # neutral steel
+    rgb *= 1.0 + 0.25 * flash
+    light = g * 1.25 * level + spill * 0.50 * level + halo * 0.16 * level
+    rgb += light[..., None] * BLUE
+    rgb += (g * max(0.0, level - 0.95) * 1.0)[..., None] * 255                    # white-hot core
     if extra is not None:
         rgb += extra
     if flash > 0:
-        rgb += flash * np.array([150, 190, 255], dtype=np.float32)
+        rgb += flash * np.array([120, 165, 255], dtype=np.float32) * 0.35
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
 
 def bolt_layer(progress, seed, strength):
-    """Jagged bolt from the top edge down to the hammer head; progress 0..1 = how far it has reached."""
     rnd = random.Random(seed)
     im = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(im)
-    pts, y, x = [(cx + 60, -10)], -10, cx + 60
-    while y < 215:
-        y += rnd.randint(22, 44)
-        x += rnd.randint(-48, 48) + (cx - x) * 0.18
-        pts.append((x, min(y, 215)))
+    pts, y, x = [(cx + 70, -10)], -10, cx + 70
+    while y < 204:
+        y += rnd.randint(20, 40)
+        x += rnd.randint(-50, 50) + (cx - x) * 0.2
+        pts.append((x, min(y, 204)))
     n = max(2, int(len(pts) * progress))
     d.line(pts[:n], fill=255, width=7, joint="curve")
-    for i in range(2, n - 1, 3):        # side branches
+    for i in range(2, n - 1, 3):
         bx, by = pts[i]
         b = [(bx, by)]
         for _ in range(rnd.randint(2, 4)):
@@ -149,62 +201,46 @@ def bolt_layer(progress, seed, strength):
     core = np.asarray(im, dtype=np.float32) / 255
     soft = np.asarray(im.filter(ImageFilter.GaussianBlur(6)), dtype=np.float32) / 255
     wide = np.asarray(im.filter(ImageFilter.GaussianBlur(26)), dtype=np.float32) / 255
-    lay = (core[..., None] * 255 + soft[..., None] * BLUE * 1.3 + wide[..., None] * BLUE * 0.9)
-    return lay * strength
-
-def add_wordmark(img, alpha):
-    for path in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                 "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"):
-        if os.path.exists(path):
-            font = ImageFont.truetype(path, 44)
-            break
-    else:
-        return img
-    text = "M J Ö L N I R"
-    layer = Image.new("RGB", img.size, 0)
-    d = ImageDraw.Draw(layer)
-    w = d.textlength(text, font=font)
-    c = int(255 * alpha)
-    d.text(((W - w) / 2, 1085), text, font=font, fill=(int(c * 0.45), int(c * 0.7), c))
-    return ImageChops.add(img, layer)
+    return (core[..., None] * 255 + soft[..., None] * BLUE * 1.3 + wide[..., None] * BLUE * 0.9) * strength
 
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(f"{OUT}/part0"); os.makedirs(f"{OUT}/part1")
-    hammer, lines = build_hammer(), build_engraving()
-    layers = glow_layers(lines)
+    prep = prepare(build_metal(), build_engraving())
     frames = []
-    for i in range(LOOP):               # breathing pulse, seamless loop
+    for i in range(LOOP):               # backlight breathes; fully dark (plain metal) at the low point
         t = i / LOOP
-        level = 0.16 + 0.84 * (0.5 - 0.5 * math.cos(2 * math.pi * t)) ** 1.3
-        f = add_wordmark(compose(hammer, layers, level), 0.35 + 0.4 * level)
+        level = max(0.0, (0.5 - 0.5 * math.cos(2 * math.pi * t)) ** 1.6 * 1.05 - 0.03)
+        f = compose(prep, level)
         f.save(f"{OUT}/part0/{i:03d}.png", optimize=True); frames.append(f)
-    for i in range(STRIKE):             # the strike
-        if i < 5:                       # bolt races down
-            level, flash, extra = 0.2 + 0.1 * i, 0.03 * i, bolt_layer((i + 1) / 5, 11, 1.0)
-        elif i < 9:                     # impact: flicker + flash
+    for i in range(STRIKE):
+        if i < 5:
+            level, flash, extra = 0.08 * i, 0.02 * i, bolt_layer((i + 1) / 5, 11, 1.0)
+        elif i < 9:
             k = i - 5
-            level, flash = 1.3, (0.5, 0.18, 0.4, 0.1)[k]
+            level, flash = 1.25, (0.5, 0.18, 0.4, 0.1)[k]
             extra = bolt_layer(1.0, 11 + k, (1.0, 0.5, 0.9, 0.3)[k])
-        else:                           # afterglow settles to fully lit
+        else:
             k = (i - 9) / (STRIKE - 10)
-            level, flash, extra = 1.3 - 0.3 * k, 0.08 * (1 - k), None
-        f = add_wordmark(compose(hammer, layers, level, flash, extra), min(1.0, 0.6 + level * 0.3))
+            level, flash, extra = 1.25 - 0.25 * k, 0.08 * (1 - k), None
+        f = compose(prep, level, flash, extra)
         f.save(f"{OUT}/part1/{i:03d}.png", optimize=True); frames.append(f)
     with open(f"{OUT}/desc.txt", "w", newline="\n") as fh:
         fh.write(f"{W} {H} {FPS}\n")
-        fh.write("p 0 0 part0\n")       # loop until boot finishes (interruptible)
-        fh.write("c 1 15 part1\n")      # then play the strike once, fully, and hold 1 s
+        fh.write("p 0 0 part0\n")
+        fh.write("c 1 15 part1\n")
     with zipfile.ZipFile(f"{OUT}/bootanimation.zip", "w", zipfile.ZIP_STORED) as z:
         z.write(f"{OUT}/desc.txt", "desc.txt")
         for part in ("part0", "part1"):
             for name in sorted(os.listdir(f"{OUT}/{part}")):
                 z.write(f"{OUT}/{part}/{name}", f"{part}/{name}")
-    picks = [frames[0], frames[8], frames[15], frames[LOOP + 3], frames[LOOP + 5], frames[LOOP + 7], frames[LOOP + 14], frames[-1]]
-    sheet = Image.new("RGB", (W // 3 * 4, H // 3 * 2), 0)
+    picks = [frames[0], frames[9], frames[15], frames[LOOP + 3], frames[LOOP + 5], frames[-1]]
+    sheet = Image.new("RGB", (W // 2 * 3, H // 2 * 2), 0)
     for n, f in enumerate(picks):
-        sheet.paste(f.resize((W // 3, H // 3), Image.LANCZOS), ((n % 4) * (W // 3), (n // 4) * (H // 3)))
+        sheet.paste(f.resize((W // 2, H // 2), Image.LANCZOS), ((n % 3) * (W // 2), (n // 3) * (H // 2)))
     sheet.save(f"{OUT}/preview.png")
+    frames[0].crop((130, 170, 770, 520)).save(f"{OUT}/detail_rest.png")
+    frames[15].crop((130, 170, 770, 520)).save(f"{OUT}/detail_lit.png")
     print("frames", len(frames), "zip bytes", os.path.getsize(f"{OUT}/bootanimation.zip"))
 
 if __name__ == "__main__":
