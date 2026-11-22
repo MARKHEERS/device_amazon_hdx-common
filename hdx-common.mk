@@ -275,4 +275,5 @@ PRODUCT_PACKAGES += \
 # thor: LineageOS 16 style root access (su daemon + Developer options menu)
 PRODUCT_PACKAGES += \
     su \
-    ThorTweaks
+    ThorTweaks \
+    OpenCamera

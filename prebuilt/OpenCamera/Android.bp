@@ -1,0 +1,14 @@
+// Open Camera 1.56.2 (GPLv3) from F-Droid: https://f-droid.org/packages/net.sourceforge.opencamera/
+// Source: https://sourceforge.net/p/opencamera/code/
+// thor's 2014 camera stack is HAL1 (Camera1 API only). LineageOS' Aperture needs Camera2/CameraX and
+// crashes on it, so this replaces it as the ROM's camera app.
+android_app_import {
+    name: "OpenCamera",
+    apk: "OpenCamera.apk",
+    presigned: true,
+    overrides: ["Aperture"],
+    dex_preopt: {
+        enabled: false,
+    },
+    product_specific: true,
+}
