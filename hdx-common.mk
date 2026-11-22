@@ -283,4 +283,4 @@ PRODUCT_PACKAGES += \
 
 # thor: process-group parents for the cgroup hierarchy (see rootdir/etc/thor_cgroup.rc)
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/thor_cgroup.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/thor_cgroup.rc
+    device/amazon/hdx-common/rootdir/etc/thor_cgroup.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/thor_cgroup.rc
