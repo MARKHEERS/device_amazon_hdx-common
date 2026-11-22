@@ -131,16 +131,40 @@ def build_engraving():
                 continue                             # leave room for the crest ornament
             y = f(x) + off
             d.ellipse(S([x-14, y-7, x+14, y+7]), outline=255, width=w2)
-    # centre medallion: rings, tick marks, triple knot
-    for r, wd in ((66, w3), (57, w2), (20, w2)):
-        d.ellipse(S([cx-r, HY-r, cx+r, HY+r]), outline=255, width=wd)
-    for k in range(24):
-        a = k * math.pi / 12
-        curve([(cx + 70*math.cos(a), HY + 70*math.sin(a)), (cx + 79*math.cos(a), HY + 79*math.sin(a))])
-    for k in range(3):
-        a = -math.pi/2 + k * 2*math.pi/3
-        ox, oy = cx + 22*math.cos(a), HY + 22*math.sin(a)
-        d.arc(S([ox-31, oy-31, ox+31, oy+31]), math.degrees(a)-152, math.degrees(a)+152, fill=255, width=w3)
+    # centre: knotwork that grows into a tree-goddess figure (our own drawing): a robed
+    # figure whose raised arms become branches and whose hem becomes roots.
+    def bez(p0, p1, p2, n=18):
+        return [((1-t)**2*p0[0] + 2*(1-t)*t*p1[0] + t*t*p2[0],
+                 (1-t)**2*p0[1] + 2*(1-t)*t*p1[1] + t*t*p2[1]) for t in [i/n for i in range(n+1)]]
+    def curl(ox, oy, r, turns, sx, sy, start=0.0):
+        return [(ox + sx * (r * (1 - t)) * math.cos(start + t * turns * 2*math.pi),
+                 oy + sy * (r * (1 - t)) * math.sin(start + t * turns * 2*math.pi))
+                for t in [i/40 for i in range(40)]]
+    def both(points, width=w2):                       # draw mirrored left/right about the centre
+        for sx in (-1, 1):
+            curve([(cx + sx*x, HY + y) for x, y in points], width)
+    d.ellipse(S([cx-9, HY-51, cx+9, HY-33]), outline=255, width=w3)                 # head
+    both(bez((5,-33), (17,-30), (15,-18)) + bez((15,-18), (7,-6), (11,6))[1:]       # shoulder, waist
+         + bez((11,6), (20,26), (31,50))[1:], w3)                                    # robe to the hem
+    curve([(cx-31, HY+50)] + [(cx + x, HY + 50 + 5*math.cos(x/31*math.pi/2)) for x in range(-30, 31, 6)] + [(cx+31, HY+50)])
+    curve([(cx, HY-10), (cx, HY+52)])                                                # centre fold
+    both(bez((4,-2), (9,22), (17,50)))                                               # robe folds
+    # arms rise and split into three branches, each ending in a curl
+    both(bez((15,-22), (30,-30), (40,-50)), w3)
+    both(bez((40,-50), (52,-66), (64,-70)) + curl(64, -80, 10, 1.4, 1, 1, math.pi/2))
+    both(bez((40,-50), (34,-70), (26,-84)) + curl(18, -86, 9, 1.3, -1, 1, 0))
+    both(bez((40,-50), (60,-46), (76,-40)) + curl(80, -30, 10, 1.3, 1, -1, -math.pi/2))
+    both(bez((0,-51), (4,-66), (10,-74)) + curl(10, -84, 9, 1.2, 1, 1, math.pi/2))  # crown branches
+    # leaves: small almond shapes along the branches
+    for lx, ly in ((50,-58), (33,-64), (58,-44), (70,-58)):
+        both(bez((lx, ly), (lx+7, ly-9), (lx+12, ly-2)) + bez((lx+12, ly-2), (lx+5, ly+3), (lx, ly))[1:])
+    # roots spread from the hem and curl outwards
+    both(bez((31,50), (48,64), (66,58)) + curl(72, 50, 9, 1.3, 1, -1, -math.pi/2), w3)
+    both(bez((20,53), (30,70), (48,70)) + curl(56, 66, 7, 1.2, 1, -1, -math.pi/2))
+    # knotwork links: interlaced figure-eights between the figure and the side scrolls
+    for sx in (-1, 1):
+        curve([(cx + sx*(98 + 11*math.sin(2*t)), HY + 34*math.sin(t)) for t in [i*2*math.pi/60 for i in range(61)]])
+        curve([(cx + sx*(98 + 6*math.sin(2*t)), HY + 18*math.sin(t)) for t in [i*2*math.pi/40 for i in range(41)]])
     # mirrored spiral scrolls with tendrils in the side panels
     for side in (-1, 1):
         for sy in (-1, 1):
@@ -154,11 +178,11 @@ def build_engraving():
             curve(pts)
             tail = [(ox + side*(34 + 30*t), oy + sy*(2 + 26*math.sin(t*math.pi) - 30*t)) for t in [i/20 for i in range(21)]]
             curve(tail)
-            curve([(cx + side*(84 + 12*t), HY + sy*(60*t)) for t in [i/12 for i in range(13)]])
+
         # small diamonds between the scrolls
         mx = cx + side*176
         curve([(mx, HY-16), (mx+9, HY), (mx, HY+16), (mx-9, HY), (mx, HY-16)])
-        curve([(cx + side*96, HY-9), (cx + side*104, HY), (cx + side*96, HY+9), (cx + side*88, HY), (cx + side*96, HY-9)])
+
     # corner fans
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -174,9 +198,7 @@ def build_engraving():
         curve([(cx-36, y+9), (cx+36, y+9)])
     d.ellipse(S([PC[0]-24, PC[1]-24, PC[0]+24, PC[1]+24]), outline=255, width=w3)
     d.ellipse(S([PC[0]-9, PC[1]-9, PC[0]+9, PC[1]+9]), outline=255, width=w2)
-    # crest ornament above the medallion: a small fan under the peak
-    for r in (16, 26, 36):
-        d.arc(S([cx-r, y_top(cx)+22-r, cx+r, y_top(cx)+22+r]), 20, 160, fill=255, width=w2)
+
     return im.resize((W, H), Image.LANCZOS)
 
 def prepare(metal, lines):
