@@ -224,14 +224,14 @@ def shot(name, glow, sway, flash=0.0):
     scene.render.filepath = os.path.join(OUT, name); bpy.ops.render.render(write_still=True)
 
 if QUICK:
-    shot("test_rest.png", 0.0, 0.9); shot("test_lit.png", 9.0, -0.6)
+    shot("test_rest.png", 0.0, 0.9); shot("test_lit.png", 3.0, -0.6)
 else:
     for i in range(LOOP):
         t = i / LOOP
         level = max(0.0, (0.5 - 0.5 * math.cos(2 * math.pi * t)) ** 1.6 * 1.05 - 0.03)
-        shot("loop_%03d.png" % i, 10.0 * level, 2 * math.pi * t)
-    STRIKE = [(0.0, 0), (0.5, 0), (1.1, 0), (2.0, 0), (3.2, 600), (18.0, 16000), (15.0, 5000), (18.0, 12000),
-              (15.0, 3000), (14.0, 900), (13.0, 250), (13.0, 0)]
+        shot("loop_%03d.png" % i, 3.0 * level, 2 * math.pi * t)
+    STRIKE = [(0.0, 0), (0.2, 0), (0.5, 0), (0.9, 150), (1.4, 600), (6.5, 22000), (5.0, 4000), (6.5, 15000),
+              (5.0, 2500), (5.5, 9000), (4.5, 250), (4.5, 0)]
     for k, (glow, flash) in enumerate(STRIKE):
         shot("strike_%03d.png" % k, glow, 0.0, flash)
 print("HAMMER3D_DONE")
