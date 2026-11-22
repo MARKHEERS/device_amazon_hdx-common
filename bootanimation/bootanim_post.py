@@ -43,7 +43,7 @@ class Bolt:
     """One lightning channel with its side branches, drawn at any stage of the strike."""
     def __init__(self, seed):
         rnd = random.Random(seed)
-        self.main = fractal((HIT[0] + 210, -60), HIT, 190, 8, rnd)
+        self.main = fractal((HIT[0] + 130, -40), HIT, 170, 8, rnd)   # from the very top of the screen
         self.branches = []
         n = len(self.main)
         for i in range(12, n - 20, rnd.randint(14, 22)):

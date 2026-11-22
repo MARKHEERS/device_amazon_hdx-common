@@ -19,8 +19,19 @@ bp.DIST = np.hypot(bp.XX - bp.HIT[0], bp.YY - bp.HIT[1])
 BLUE = np.array([45, 130, 255], dtype=np.float32)
 CYAN = np.array([170, 215, 255], dtype=np.float32)
 
-B = np.asarray(Image.open(f"{SRC}/hammer_base.png").convert("RGB"), dtype=np.float32)
-G = np.asarray(Image.open(f"{SRC}/hammer_glow.png").convert("L"), dtype=np.float32) / 255
+SCALE, YOFF = 0.75, 170            # Mark: hammer at 75% size, bolt comes down from the very top
+
+def plate(name, mode):
+    im = Image.open(f"{SRC}/{name}").convert(mode)
+    sm = im.resize((round(W * SCALE), round(H * SCALE)), Image.LANCZOS)
+    cv = Image.new(mode, (W, H), 0)
+    cv.paste(sm, ((W - sm.width) // 2, YOFF))
+    return np.asarray(cv, dtype=np.float32)
+
+B = plate("hammer_base.png", "RGB")
+G = plate("hammer_glow.png", "L") / 255
+bp.HIT = (round((W - W * SCALE) / 2 + 453 * SCALE), round(YOFF + 196 * SCALE))
+bp.DIST = np.hypot(bp.XX - bp.HIT[0], bp.YY - bp.HIT[1])
 G3 = G[..., None]
 HALO = (bp.blur(G, 5) * 0.50 + bp.blur(G, 22) * 0.55 + bp.blur(G, 60) * 0.30)[..., None]
 NEAR = bp.blur(G, 9)[..., None]                    # how close a pixel is to a lit recess
