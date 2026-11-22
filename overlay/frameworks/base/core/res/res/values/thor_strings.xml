@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- thor is a tablet: say so on the boot "starting" dialog whatever product variant aapt picks -->
+<resources>
+    <string name="android_start_title">Tablet is starting\u2026</string>
+</resources>
