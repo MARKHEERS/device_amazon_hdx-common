@@ -535,10 +535,11 @@ service wifi-crda /system/bin/sh /vendor/bin/init.crda.sh
 on property:sys.boot_completed=1
     start qcom-post-boot
 
-service atfwd /vendor/bin/ATFWD-daemon
-    class late_start
-    user system
-    group system radio
+# thor: disabled - cannot link on Android 16 (strdup8to16) and restarted every 5 s; AT forwarding is not needed on a Wi-Fi tablet
+#service atfwd /vendor/bin/ATFWD-daemon
+#    class late_start
+#    user system
+#    group system radio
 
 #service hostapd /system/bin/hostapd -dd /data/hostapd/hostapd.conf
 #    class late_start
@@ -632,11 +633,12 @@ service qcamerasvr /vendor/bin/mm-qcamera-daemon
     user camera
     group camera system inet input graphics
 
-service mpdecision /vendor/bin/mpdecision --avg_comp
-    class main
-    user root
-    group root readproc
-    disabled
+# thor: disabled - cannot link on Android 16 (android_atomic_acquire_load) and restarted every 5 s; the kernel governor keeps all cores online
+#service mpdecision /vendor/bin/mpdecision --avg_comp
+#    class main
+#    user root
+#    group root readproc
+#    disabled
 
 service thermal-engine /vendor/bin/thermal-engine
     class main

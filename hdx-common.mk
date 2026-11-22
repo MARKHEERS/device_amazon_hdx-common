@@ -131,7 +131,6 @@ PRODUCT_PACKAGES += \
     android.hardware.graphics.composer@2.1-service \
     android.hardware.graphics.mapper@2.0-impl-2.1 \
     android.hardware.memtrack@1.0-impl \
-    android.hardware.memtrack@1.0-service \
     gralloc.msm8974 \
     hwcomposer.msm8974 \
     memtrack.msm8974 \
@@ -171,8 +170,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/sensors/sensor_def_qcomdev.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sensor_def_qcomdev.conf
 PRODUCT_PACKAGES += \
-    android.hardware.sensors@1.0-impl \
-    android.hardware.sensors@1.0-service
+    android.hardware.sensors@1.0-impl
 
 # Wi-Fi: AR6004 / ath6kl (wlan.ko from hdx-common_compat-wireless) + firmware
 PRODUCT_PACKAGES += \
@@ -281,6 +279,8 @@ PRODUCT_PACKAGES += \
 # thor: Google apps baked in when the private vendor/gapps tree is present (see ~/ga5.py)
 -include vendor/gapps/gapps.mk
 
-# thor: process-group parents for the cgroup hierarchy (see rootdir/etc/thor_cgroup.rc)
+# thor: the 3.4 kernel cannot mount cpuset the way init asks (unknown option cpuset_v2_mode). Marking it
+# Optional lets init's stock CgroupSetup() run to the end (it then creates /sys/fs/cgroup/apps + system
+# itself). See CGROUP_FIX_PLAN.md.
 PRODUCT_COPY_FILES += \
-    device/amazon/hdx-common/rootdir/etc/thor_cgroup.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/thor_cgroup.rc
+    $(COMMON_PATH)/configs/cgroups.json:$(TARGET_COPY_OUT_VENDOR)/etc/cgroups.json
