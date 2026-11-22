@@ -49,13 +49,28 @@ def chrome_round(x0, x1, base=150.0):
     return base * (0.30 + 1.05 * np.exp(-((c - 0.33) ** 2) / 0.012) + 0.42 * np.exp(-((c - 0.80) ** 2) / 0.006))
 
 # ---------------------------------------------------------------- geometry (our own design)
-HEAD   = [(cx-286,236),(cx-252,204),(cx+252,204),(cx+286,236),(cx+286,440),(cx+252,472),(cx-252,472),(cx-286,440)]
-CAP_L  = [(cx-286,236),(cx-252,204),(cx-216,204),(cx-216,472),(cx-252,472),(cx-286,440)]
-CAP_R  = [(cx+286,236),(cx+252,204),(cx+216,204),(cx+216,472),(cx+252,472),(cx+286,440)]
-COLLAR = [(cx-78,472),(cx+78,472),(cx+50,520),(cx-50,520)]
-HANDLE = [(cx-33,520),(cx+33,520),(cx+33,930),(cx-33,930)]
-RINGS  = [540, 690, 840, 918]                       # metal bands on the handle (y of top edge)
-POMMEL = [(cx-50,930),(cx+50,930),(cx+78,968),(cx+56,1012),(cx-56,1012),(cx-78,968)]
+# Traditional Norse hammer-pendant silhouette: arched crest on top, wide flared head,
+# short neck, tapered handle, three-lobed pommel. (A historical form, drawn from scratch.)
+HALF = 292                                           # half width of the head
+def y_top(x):                                        # arched crest, highest in the middle
+    return 266 - 72 * math.exp(-((x - cx) / 150.0) ** 2)
+def y_bot(x):                                        # underside dips slightly toward the neck
+    return 438 + 18 * math.exp(-((x - cx) / 115.0) ** 2)
+def span(x0, x1, f, n=48):
+    return [(x0 + (x1 - x0) * i / n, f(x0 + (x1 - x0) * i / n)) for i in range(n + 1)]
+def band(x0, x1):                                    # closed outline of the head between x0..x1
+    return span(x0, x1, y_top) + span(x1, x0, y_bot)
+HEAD   = band(cx - HALF + 14, cx + HALF - 14) 
+HEAD   = [(cx-HALF, y_top(cx-HALF)+16)] + HEAD[:49] + [(cx+HALF, y_top(cx+HALF)+16), (cx+HALF, y_bot(cx+HALF)-14)] + HEAD[49:] + [(cx-HALF, y_bot(cx-HALF)-14)]
+CAP_L  = [(cx-HALF, y_top(cx-HALF)+16)] + band(cx-HALF+14, cx-226) + [(cx-HALF, y_bot(cx-HALF)-14)]
+CAP_R  = [(cx+HALF, y_top(cx+HALF)+16)] + band(cx+HALF-14, cx+226) + [(cx+HALF, y_bot(cx+HALF)-14)]
+COLLAR = [(cx-84,450),(cx+84,450),(cx+46,522),(cx-46,522)]
+HANDLE = [(cx-30,522),(cx+30,522),(cx+36,924),(cx-36,924)]
+RINGS  = [540, 690, 840, 908]                       # metal bands on the handle (y of top edge)
+PC     = (cx, 972)                                   # pommel centre
+POMMEL = [(PC[0] + 58 * (1 + 0.24 * math.cos(3 * a - math.pi / 2)) * math.cos(a) * 1.12,
+           PC[1] + 58 * (1 + 0.24 * math.cos(3 * a - math.pi / 2)) * math.sin(a) * 0.86)
+          for a in [i * 2 * math.pi / 72 for i in range(72)]]
 PARTS  = [HEAD, COLLAR, HANDLE, POMMEL]
 
 def build_metal():
@@ -63,22 +78,23 @@ def build_metal():
     def put(points, shade):
         m = mask_of(points)
         img[:] = img * (1 - m) + shade * m
-    put(HEAD, chrome_flat(204, 472))
-    put(CAP_L, chrome_flat(204, 472, 0.72) * (0.75 + 0.5 * smooth(cx-286, cx-216, XX)))
-    put(CAP_R, chrome_flat(204, 472, 0.50) * (1.15 - 0.5 * smooth(cx+216, cx+286, XX)))
-    put(COLLAR, chrome_round(cx-78, cx+78, 165) * (1.1 - 0.35 * smooth(472, 520, YY)))
-    put(HANDLE, chrome_round(cx-33, cx+33, 70))     # dark leather-wrapped core
+    put(HEAD, chrome_flat(194, 458))
+    put(CAP_L, chrome_flat(194, 458, 0.72) * (0.75 + 0.5 * smooth(cx-HALF, cx-226, XX)))
+    put(CAP_R, chrome_flat(194, 458, 0.50) * (1.15 - 0.5 * smooth(cx+226, cx+HALF, XX)))
+    put(COLLAR, chrome_round(cx-84, cx+84, 165) * (1.1 - 0.35 * smooth(450, 522, YY)))
+    put(HANDLE, chrome_round(cx-36, cx+36, 70))     # dark leather-wrapped core
     for y in RINGS:
-        put([(cx-39,y),(cx+39,y),(cx+39,y+18),(cx-39,y+18)], chrome_round(cx-39, cx+39, 175))
-    put(POMMEL, chrome_round(cx-78, cx+78, 165) * (1.15 - 0.45 * smooth(930, 1012, YY)))
+        put([(cx-40,y),(cx+40,y),(cx+40,y+18),(cx-40,y+18)], chrome_round(cx-40, cx+40, 175))
+    put(POMMEL, chrome_round(cx-66, cx+66, 165) * (1.2 - 0.5 * smooth(925, 1025, YY)))
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(im)
-    # crisp bevel edges on the head (light on top/left, shadow on bottom/right)
-    d.line(S([(cx-216,211),(cx+216,211)]), fill=255, width=S(3))
-    d.line(S([(cx-216,465),(cx+216,465)]), fill=30, width=S(4))
-    d.line(S([(cx-216,211),(cx-216,465)]), fill=225, width=S(2))
-    d.line(S([(cx+216,211),(cx+216,465)]), fill=30, width=S(3))
-    d.line(S([(cx-252,208),(cx-284,238),(cx-284,438),(cx-252,468)]), fill=200, width=S(2))
+    # crisp bevel edges that follow the curved head (light on top/left, shadow on bottom/right)
+    edge = lambda pts: [(x * SS, y * SS) for x, y in pts]
+    d.line(edge([(x, y + 6) for x, y in span(cx-226, cx+226, y_top)]), fill=255, width=S(3), joint="curve")
+    d.line(edge([(x, y - 6) for x, y in span(cx-226, cx+226, y_bot)]), fill=30, width=S(4), joint="curve")
+    d.line(S([(cx-226, y_top(cx-226)+6), (cx-226, y_bot(cx-226)-6)]), fill=225, width=S(2))
+    d.line(S([(cx+226, y_top(cx+226)+6), (cx+226, y_bot(cx+226)-6)]), fill=30, width=S(3))
+    d.line(S([(cx-HALF+3, y_top(cx-HALF)+20), (cx-HALF+3, y_bot(cx-HALF)-18)]), fill=200, width=S(2))
     for a, b in zip(RINGS[:-1], RINGS[1:]):          # crossed leather wrap between the bands
         y = a + 24
         while y < b - 12:
@@ -88,7 +104,6 @@ def build_metal():
     for y in RINGS:
         d.line(S([(cx-39,y+1),(cx+39,y+1)]), fill=240, width=S(1))
         d.line(S([(cx-39,y+17),(cx+39,y+17)]), fill=25, width=S(2))
-    d.line(S([(cx-78,968),(cx+78,968)]), fill=235, width=S(2))
     im = im.filter(ImageFilter.GaussianBlur(SS * 0.5))
     rng = np.random.default_rng(7)                   # faint brushed grain
     noise = rng.normal(0, 3.2, (H * SS // 2, 1)).repeat(W * SS, axis=1).repeat(2, axis=0)
@@ -103,14 +118,19 @@ def build_engraving():
     w2, w3 = S(2), S(3)
     def curve(points, width=w2):
         d.line([(x * SS, y * SS) for x, y in points], fill=255, width=width, joint="curve")
-    # double frame
+    # double frame that follows the arched top and curved underside
     for inset in (0, 9):
-        x0, x1, y0, y1 = cx-200+inset, cx+200-inset, 224+inset, 452-inset
-        curve([(x0,y0),(x1,y0),(x1,y1),(x0,y1),(x0,y0)], w3 if inset == 0 else w2)
+        x0, x1 = cx-206+inset, cx+206-inset
+        top = [(x, y + 18 + inset) for x, y in span(x0, x1, y_top)]
+        bot = [(x, y - 18 - inset) for x, y in span(x1, x0, y_bot)]
+        curve(top + bot + [top[0]], w3 if inset == 0 else w2)
     # chain bands along the top and bottom of the panel
-    for y in (248, 428):
-        for x in range(cx-178, cx+179, 21):
-            d.ellipse(S([x-15, y-7, x+15, y+7]), outline=255, width=w2)
+    for f, off in ((y_top, 40), (y_bot, -40)):
+        for x in range(cx-180, cx+181, 20):
+            if off > 0 and abs(x - cx) < 46:
+                continue                             # leave room for the crest ornament
+            y = f(x) + off
+            d.ellipse(S([x-14, y-7, x+14, y+7]), outline=255, width=w2)
     # centre medallion: rings, tick marks, triple knot
     for r, wd in ((66, w3), (57, w2), (20, w2)):
         d.ellipse(S([cx-r, HY-r, cx+r, HY+r]), outline=255, width=wd)
@@ -142,17 +162,21 @@ def build_engraving():
     # corner fans
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x0, y0 = cx + sx*191, HY + sy*105 - (0 if sy > 0 else 0)
+            x0 = cx + sx*197
+            y0 = y_top(x0) + 27 if sy < 0 else y_bot(x0) - 27
             for r in (14, 23, 32):
                 start = {(-1,-1): 0, (1,-1): 90, (1,1): 180, (-1,1): 270}[(sx, sy)]
                 d.arc(S([x0-r, y0-r, x0+r, y0+r]), start, start+90, fill=255, width=w2)
     # collar zig-zag, ring grooves, pommel lines
-    zz = [(cx-58 + i*9.7, 484 if i % 2 == 0 else 498) for i in range(13)]
+    zz = [(cx-54 + i*9.0, 478 if i % 2 == 0 else 492) for i in range(13)]
     curve(zz)
     for y in RINGS:
         curve([(cx-36, y+9), (cx+36, y+9)])
-    curve([(cx-58, 986), (cx+58, 986)])
-    curve([(cx-40, 950), (cx, 962), (cx+40, 950)])
+    d.ellipse(S([PC[0]-24, PC[1]-24, PC[0]+24, PC[1]+24]), outline=255, width=w3)
+    d.ellipse(S([PC[0]-9, PC[1]-9, PC[0]+9, PC[1]+9]), outline=255, width=w2)
+    # crest ornament above the medallion: a small fan under the peak
+    for r in (16, 26, 36):
+        d.arc(S([cx-r, y_top(cx)+22-r, cx+r, y_top(cx)+22+r]), 20, 160, fill=255, width=w2)
     return im.resize((W, H), Image.LANCZOS)
 
 def prepare(metal, lines):
@@ -185,10 +209,10 @@ def bolt_layer(progress, seed, strength):
     im = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(im)
     pts, y, x = [(cx + 70, -10)], -10, cx + 70
-    while y < 204:
+    while y < 194:
         y += rnd.randint(20, 40)
         x += rnd.randint(-50, 50) + (cx - x) * 0.2
-        pts.append((x, min(y, 204)))
+        pts.append((x, min(y, 194)))
     n = max(2, int(len(pts) * progress))
     d.line(pts[:n], fill=255, width=7, joint="curve")
     for i in range(2, n - 1, 3):
