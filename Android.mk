@@ -46,14 +46,9 @@ $(LIBSTDCPP_VENDOR_SYMLINK):
 	$(hide) ln -sf libstdc++_vendor.so $@
 ALL_DEFAULT_INSTALLED_MODULES += $(LIBSTDCPP_VENDOR_SYMLINK)
 
-# a16-port: Widevine libwvdrmengine.so DT_NEEDED libprotobuf-cpp-lite.so but A16
-# installs it versioned (libprotobuf-cpp-lite-4.25.8.so). Symlink the SONAME so the
-# drm@1.0 service stops aborting.
-LIBPROTOBUF_VENDOR_SYMLINK := $(TARGET_OUT_VENDOR)/lib/libprotobuf-cpp-lite.so
-$(LIBPROTOBUF_VENDOR_SYMLINK):
-	@mkdir -p $(dir $@)
-	@rm -rf $@
-	$(hide) ln -sf libprotobuf-cpp-lite-4.25.8.so $@
-ALL_DEFAULT_INSTALLED_MODULES += $(LIBPROTOBUF_VENDOR_SYMLINK)
+# a16-port: Widevine libwvdrmengine.so needs protobuf 3.0.0-beta3 (the Nougat-era lib).
+# The vendor libprotobuf-cpp-lite.so is overridden with the genuine Android 7.0 lib via
+# PRODUCT_COPY_FILES in hdx-common.mk (make-level, wins over the source 4.25.8 symlink).
+# See the full explanation in hdx-common.mk next to that PRODUCT_COPY_FILES entry.
 
 endif

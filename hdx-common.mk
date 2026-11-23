@@ -213,6 +213,27 @@ PRODUCT_PACKAGES += \
     android.hardware.drm-service.clearkey \
     com.android.future.usb.accessory
 
+# a16-port: Widevine libwvdrmengine.so (Nougat 2016 blob) is ABI-locked to protobuf
+# 3.0.0-beta3 (needs 46 symbols incl. void-arg CodedInputStream::ReadTagFallback(),
+# StringTypeHandlerBase::New/Delete, RepeatedPtrFieldBase::Swap, empty_string_) that
+# A16's protobuf 4.25.8 AND the VNDK v27/v28/v29 compat prebuilts (all protobuf
+# ~3.1-3.9) dropped. A forwarding shim is unsafe (the blob allocates
+# RepeatedPtrFieldBase itself, 3.0.0 layout). We ship the genuine Android 7.0 (API 24)
+# /system/lib/libprotobuf-cpp-lite.so (md5 57fee2ff, exports all 46 symbols) and
+# override the vendor libprotobuf-cpp-lite.so via PRODUCT_COPY_FILES (make-level, wins
+# over the source's 4.25.8 symlink with an "overriding commands" warning, same pattern
+# as the camera blobs). A soong prebuilt/vendorcompat module instead dupbuild-errors
+# against the source vendor variant's unversioned symlink. Only libwvdrmengine links
+# vendor libprotobuf-cpp-lite.so, so this era-matched copy affects nothing else.
+PRODUCT_COPY_FILES += \
+    vendor/amazon/hdx-common/proprietary/vendor/lib/libprotobuf-cpp-lite.so:system/vendor/lib/libprotobuf-cpp-lite.so
+# Drop LineageOS base's VNDK-v29 libprotobuf-cpp-lite-vendorcompat (vendor/lineage/config/
+# common.mk): its unversioned vendor libprotobuf-cpp-lite.so soong-install dupbuild-errors
+# against the source vendor variant (pulled by vendor test/emulator modules). We don't need
+# it — the PRODUCT_COPY_FILES above already overrides the shipped vendor lib with the Nougat
+# protobuf. (libprotobuf-cpp-full-vendorcompat is left intact.)
+PRODUCT_PACKAGES_REMOVE += libprotobuf-cpp-lite-vendorcompat
+
 # Net / misc
 PRODUCT_PACKAGES += \
     netutils-wrapper-1.0 \
