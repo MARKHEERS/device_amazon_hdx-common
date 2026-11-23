@@ -19,7 +19,7 @@ bp.DIST = np.hypot(bp.XX - bp.HIT[0], bp.YY - bp.HIT[1])
 BLUE = np.array([45, 130, 255], dtype=np.float32)
 CYAN = np.array([170, 215, 255], dtype=np.float32)
 
-HAMMER_FRAC = 0.58                 # hammer height as a fraction of the full-screen frame (a bit smaller)
+HAMMER_FRAC = 0.29                 # hammer height as a fraction of the full-screen frame (a bit smaller)
 # Crop the hammer out of its source canvas, scale it to HAMMER_FRAC of the frame and centre it, so the
 # animation fills the whole 1200x1920 screen (no letterbox border).
 _base = Image.open(f"{SRC}/hammer_base.png").convert("RGB")
@@ -31,7 +31,7 @@ _cb = _base.crop((_x0, _y0, _x1 + 1, _y1 + 1))
 _cg = _glow.crop((_x0, _y0, _x1 + 1, _y1 + 1))
 _nh = int(H * HAMMER_FRAC)
 _nw = max(1, round(_cb.width * (_nh / _cb.height)))
-_ox, _oy = (W - _nw) // 2, int(H * 0.11)
+_ox, _oy = (W - _nw) // 2, (H - _nh) // 2
 
 def _place(img, mode):
     cv = Image.new(mode, (W, H), 0)
