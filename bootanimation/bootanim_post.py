@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 SRC = "/mnt/c/AI/PROJECT/FIRE_HDX/bootanimation/render"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/home/builder/bootanim_out"
-W, H, FPS, LOOP = 900, 1200, 15, 30
+W, H, FPS, LOOP = 1200, 1920, 15, 30
 HIT = (455, 134)                       # where the bolt meets the top of the head (pixels)
 BLUE = np.array([60, 140, 255], dtype=np.float32)
 HALO = np.array([120, 150, 255], dtype=np.float32)     # violet-blue air glow round the channel

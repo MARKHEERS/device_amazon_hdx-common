@@ -19,18 +19,28 @@ bp.DIST = np.hypot(bp.XX - bp.HIT[0], bp.YY - bp.HIT[1])
 BLUE = np.array([45, 130, 255], dtype=np.float32)
 CYAN = np.array([170, 215, 255], dtype=np.float32)
 
-SCALE, YOFF = 0.75, 170            # Mark: hammer at 75% size, bolt comes down from the very top
+HAMMER_FRAC = 0.58                 # hammer height as a fraction of the full-screen frame (a bit smaller)
+# Crop the hammer out of its source canvas, scale it to HAMMER_FRAC of the frame and centre it, so the
+# animation fills the whole 1200x1920 screen (no letterbox border).
+_base = Image.open(f"{SRC}/hammer_base.png").convert("RGB")
+_glow = Image.open(f"{SRC}/hammer_glow.png").convert("L")
+_lum = np.asarray(_base.convert("L"))
+_ys, _xs = np.where(_lum > 10)
+_x0, _x1, _y0, _y1 = int(_xs.min()), int(_xs.max()), int(_ys.min()), int(_ys.max())
+_cb = _base.crop((_x0, _y0, _x1 + 1, _y1 + 1))
+_cg = _glow.crop((_x0, _y0, _x1 + 1, _y1 + 1))
+_nh = int(H * HAMMER_FRAC)
+_nw = max(1, round(_cb.width * (_nh / _cb.height)))
+_ox, _oy = (W - _nw) // 2, int(H * 0.11)
 
-def plate(name, mode):
-    im = Image.open(f"{SRC}/{name}").convert(mode)
-    sm = im.resize((round(W * SCALE), round(H * SCALE)), Image.LANCZOS)
+def _place(img, mode):
     cv = Image.new(mode, (W, H), 0)
-    cv.paste(sm, ((W - sm.width) // 2, YOFF))
+    cv.paste(img.resize((_nw, _nh), Image.LANCZOS), (_ox, _oy))
     return np.asarray(cv, dtype=np.float32)
 
-B = plate("hammer_base.png", "RGB")
-G = plate("hammer_glow.png", "L") / 255
-bp.HIT = (round((W - W * SCALE) / 2 + 453 * SCALE), round(YOFF + 196 * SCALE))
+B = _place(_cb, "RGB")
+G = _place(_cg, "L") / 255
+bp.HIT = (W // 2, _oy + int(_nh * 0.02))
 bp.DIST = np.hypot(bp.XX - bp.HIT[0], bp.YY - bp.HIT[1])
 G3 = G[..., None]
 HALO = (bp.blur(G, 5) * 0.50 + bp.blur(G, 22) * 0.55 + bp.blur(G, 60) * 0.30)[..., None]
