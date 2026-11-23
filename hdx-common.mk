@@ -257,15 +257,22 @@ $(call inherit-product, frameworks/native/build/tablet-7in-xhdpi-2048-dalvik-hea
 $(call inherit-product, $(SRC_TARGET_DIR)/product/product_launched_with_k.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 
-# Camera: binderized provider@2.4 loads our FROM-SOURCE camera.msm8974.so (HAL1+HAL3,
-# built from hardware/qcom/camera lineage-22.2 against A16 - replaces the ABI-dead 2014 blob).
+# Camera: binderized provider@2.4 loads the STOCK HAL1 camera.msm8974.so (QCamera2/HAL1-only,
+# 2014 FireOS blob md5 5be8e6ae). The from-source QCamera2/HAL (HAL1+HAL3) instantiates
+# QCamera3HWI which HANGS the 2014 mm-camera daemon handshake, so it is no longer built; we
+# ship the stock blob and keep the from-source mm-camera interface libs (ABI-stable QCamera2
+# stack). liboemcamera is the no-flash-patched blob; libcamera_client is the CameraParameters
+# vendor shim (camera_shim); linker textrel + camera.device@1.0 patches are committed in-tree.
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-service \
     android.hardware.camera.provider@2.4-impl \
-    camera.msm8974 \
     libmmcamera_interface \
     libmmjpeg_interface \
     libqomx_core
+
+# Stock HAL1 camera blob (overrides the from-source camera.msm8974, which is no longer built)
+PRODUCT_COPY_FILES += \
+    vendor/amazon/hdx-common/proprietary/vendor/lib/hw/camera.msm8974.so:system/vendor/lib/hw/camera.msm8974.so
 
 
 
