@@ -284,3 +284,6 @@ MALLOC_SVELTE := true
 # (WITHOUT_CHECK_API removed: on 23.2 it drops the *.api.combined.*.latest prebuilt-API modules -> Soong errors)
 
 -include vendor/amazon/hdx-common/BoardConfigVendor.mk
+
+# Custom Mjolnir hammer boot animation (full-screen 1200x1920); baked into the image
+TARGET_BOOTANIMATION := device/amazon/hdx-common/bootanimation/bootanimation.zip

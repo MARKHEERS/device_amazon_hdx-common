@@ -291,6 +291,18 @@ on property:sys.boot_completed=1
     write /proc/sys/vm/swappiness 100
     write /proc/sys/vm/page-cluster 0
     write /proc/sys/vm/extra_free_kbytes 55000
+    # --- power: QTI perflock backend absent, so manage power here ---
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpu1/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpu2/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpu3/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpufreq/interactive/go_hispeed_load 90
+    write /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq 1190400
+    write /sys/devices/system/cpu/cpufreq/interactive/above_hispeed_delay 20000
+    write /sys/devices/system/cpu/cpufreq/interactive/timer_rate 20000
+    write /sys/devices/system/cpu/cpufreq/interactive/min_sample_time 40000
+    write /sys/module/cpu_boost/parameters/input_boost_freq 1574400
+    write /sys/module/cpu_boost/parameters/input_boost_ms 40
 
 #######################################
 # SERVICES START HERE
