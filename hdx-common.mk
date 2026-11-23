@@ -289,8 +289,14 @@ PRODUCT_PACKAGES += \
     ThorTweaks \
     OpenCamera
 
-# thor: Google apps baked in when the private vendor/gapps tree is present (see ~/ga5.py)
+# thor: Google apps baked in ONLY for private "for us" builds (WITH_GAPPS=true). Public release ships none.
+ifeq ($(WITH_GAPPS),true)
 -include vendor/gapps/gapps.mk
+endif
+
+# thor: OpenCamera is the camera app; drop the LineageOS Aperture app so it doesn't ship a dead stub icon
+PRODUCT_PACKAGES_REMOVE += \
+    Aperture
 
 # thor: the 3.4 kernel cannot mount cpuset the way init asks (unknown option cpuset_v2_mode). Marking it
 # Optional lets init's stock CgroupSetup() run to the end (it then creates /sys/fs/cgroup/apps + system
