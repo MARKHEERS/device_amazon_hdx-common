@@ -53,7 +53,7 @@ LIBPROTOBUF_VENDOR_SYMLINK := $(TARGET_OUT_VENDOR)/lib/libprotobuf-cpp-lite.so
 $(LIBPROTOBUF_VENDOR_SYMLINK):
 	@mkdir -p $(dir $@)
 	@rm -rf $@
-	$(hide) ln -sf $$(cd $(dir $@) 2>/dev/null && ls libprotobuf-cpp-lite-*.so 2>/dev/null | head -1) $@
+	$(hide) ln -sf libprotobuf-cpp-lite-4.25.8.so $@
 ALL_DEFAULT_INSTALLED_MODULES += $(LIBPROTOBUF_VENDOR_SYMLINK)
 
 endif
