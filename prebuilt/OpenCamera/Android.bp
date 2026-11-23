@@ -6,6 +6,10 @@ android_app_import {
     name: "OpenCamera",
     apk: "OpenCamera.apk",
     presigned: true,
+    // Open Camera (F-Droid) targets SDK >= 30 and is signed with APK signature
+    // scheme v2; preprocessed:true tells Soong not to re-zip/re-sign it (which would
+    // break the v2 signature). Required or the presigned-apk validation fails.
+    preprocessed: true,
     overrides: ["Aperture"],
     dex_preopt: {
         enabled: false,
