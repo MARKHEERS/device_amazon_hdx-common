@@ -259,20 +259,26 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 
 # Camera: binderized provider@2.4 loads the STOCK HAL1 camera.msm8974.so (QCamera2/HAL1-only,
 # 2014 FireOS blob md5 5be8e6ae). The from-source QCamera2/HAL (HAL1+HAL3) instantiates
-# QCamera3HWI which HANGS the 2014 mm-camera daemon handshake, so it is no longer built; we
-# ship the stock blob and keep the from-source mm-camera interface libs (ABI-stable QCamera2
-# stack). liboemcamera is the no-flash-patched blob; libcamera_client is the CameraParameters
-# vendor shim (camera_shim); linker textrel + camera.device@1.0 patches are committed in-tree.
+# QCamera3HWI which HANGS the 2014 mm-camera daemon handshake, so it is no longer built. The whole
+# 2014 mm-camera userspace is shipped stock (see PRODUCT_COPY_FILES below) so it is ABI-consistent.
+# liboemcamera is the no-flash-patched blob; libcamera_client is the CameraParameters vendor shim
+# (camera_shim); linker textrel + camera.device@1.0 patches are committed in-tree.
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-service \
     android.hardware.camera.provider@2.4-impl \
-    libmmcamera_interface \
-    libmmjpeg_interface \
-    libqomx_core
+    libcamera_client_hdxshim
 
-# Stock HAL1 camera blob (overrides the from-source camera.msm8974, which is no longer built)
+# Full STOCK 2014 mm-camera userspace. The stock HAL1 camera.msm8974 (5be8e6ae) is ABI-incompatible
+# with the A16-rebuilt (from-source) interface libs: camera_open() SIGSEGVs (null write) in
+# libmmcamera_interface when the stock HAL calls it. So ship the matching 2014 stock interface/jpeg/
+# qomx blobs too (the daemon, libmmcamera2_* and faceproc are already stock). These PRODUCT_COPY_FILES
+# override the from-source modules at install. libcamera_client_hdxshim = CameraParameters vendor shim
+# the stock HAL dlopens.
 PRODUCT_COPY_FILES += \
-    vendor/amazon/hdx-common/proprietary/vendor/lib/hw/camera.msm8974.so:system/vendor/lib/hw/camera.msm8974.so
+    vendor/amazon/hdx-common/proprietary/vendor/lib/hw/camera.msm8974.so:system/vendor/lib/hw/camera.msm8974.so \
+    vendor/amazon/hdx-common/proprietary/vendor/lib/libmmcamera_interface.so:system/vendor/lib/libmmcamera_interface.so \
+    vendor/amazon/hdx-common/proprietary/vendor/lib/libmmjpeg_interface.so:system/vendor/lib/libmmjpeg_interface.so \
+    vendor/amazon/hdx-common/proprietary/vendor/lib/libqomx_core.so:system/vendor/lib/libqomx_core.so
 
 
 
