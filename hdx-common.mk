@@ -243,6 +243,12 @@ PRODUCT_PACKAGES_REMOVE += libprotobuf-cpp-lite-vendorcompat
 PRODUCT_PACKAGES += \
     android.hardware.drm@1.0-service.widevine
 
+# Audio ACDB path fix: symlink /system/etc/acdbdata -> /vendor/etc/acdbdata so the
+# legacy libacdbloader.so (hardcoded /etc/acdbdata) finds the cal files and ACDB
+# initializes -> fixes silent mic recording + uncalibrated playback. (module in Android.bp)
+PRODUCT_PACKAGES += \
+    acdbdata_symlink
+
 # Net / misc
 PRODUCT_PACKAGES += \
     netutils-wrapper-1.0 \

@@ -3,3 +3,17 @@
 // Exported to the build via PRODUCT_SOONG_NAMESPACES in hdx-common.mk.
 soong_namespace {
 }
+
+// ACDB path fix (thor/msm8974 mic + playback calibration):
+// The legacy 32-bit libacdbloader.so hardcodes /etc/acdbdata, which on modern
+// Android resolves to /system/etc/acdbdata, but the cal files ship in
+// /vendor/etc/acdbdata/MTP. Without this the loader fails acdb_loader_init ->
+// "ACDB -> Not correctly initialized!" -> mic records silence + uncalibrated
+// playback. This build-time symlink makes /etc/acdbdata resolve to the vendor
+// cal files. Both partitions are mounted before class hal starts, so it is
+// resolvable by the time the vendor audio HAL runs acdb_loader_init().
+install_symlink {
+    name: "acdbdata_symlink",
+    installed_location: "etc/acdbdata",
+    symlink_target: "/vendor/etc/acdbdata",
+}
