@@ -232,16 +232,16 @@ PRODUCT_COPY_FILES += \
 # protobuf. (libprotobuf-cpp-full-vendorcompat is left intact.)
 PRODUCT_PACKAGES_REMOVE += libprotobuf-cpp-lite-vendorcompat
 
-# a16-port: Widevine L3 via the modern libwvhidl HIDL stack (donor: Redmi 9A "dandelion",
-# MT6765, Android 11, 32-bit armv7, drm@1.3). Soong prebuilts in device/.../widevine/Android.bp
-# (cc_prebuilt_binary + cc_prebuilt_library_shared, vendor:true) so the VENDOR variants of the
-# android.hardware.drm@1.x HIDL interface libs install to /vendor/lib (the vendor linker
-# namespace can't reach /system/lib). The service backs IDrmFactory+ICryptoFactory (widevine)
-# with ONE shared WVCdm singleton -> fixes the two-CDM "unable to find session" decrypt bug.
-# liboemcrypto.so is intentionally absent -> libwvhidl falls back to built-in SOFTWARE L3.
+# a16-port: Widevine L3. The modern single-process libwvhidl blob is ARMv8-only and SIGILLs
+# on thor's ARMv7 Krait, so we keep thor's NATIVE ARMv7 libwvdrmengine (in /vendor/lib/mediadrm,
+# shipped via proprietary-files) and serve it through a BINDERIZED-ONLY drm@1.0 widevine service
+# (hardware/interfaces/drm/1.0/default/service_widevine.cpp). Because no passthrough
+# android.hardware.drm@1.0-impl.so is installed, media.swcodec can't spin up its own in-process
+# CryptoPlugin -> DrmPlugin (keys) and CryptoPlugin (decrypt) share the one process-wide WVCdm
+# singleton -> fixes the two-CDM "unable to find session" decrypt failure. (manifest.xml declares
+# drm@1.0 hwbinder widevine for both IDrmFactory and ICryptoFactory.)
 PRODUCT_PACKAGES += \
-    android.hardware.drm@1.3-service.widevine \
-    libwvhidl
+    android.hardware.drm@1.0-service.widevine
 
 # Net / misc
 PRODUCT_PACKAGES += \

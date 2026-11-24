@@ -102,10 +102,13 @@
             <instance>default</instance>
         </interface>
     </hal>
+    <!-- a16-port (thor): Widevine L3 via native ARMv7 libwvdrmengine, served by the
+         binderized-only android.hardware.drm@1.0-service.widevine. hwbinder (never
+         passthrough) so media.swcodec binds the one crypto process -> one shared CDM. -->
     <hal format="hidl">
         <name>android.hardware.drm</name>
         <transport>hwbinder</transport>
-        <version>1.3</version>
+        <version>1.0</version>
         <interface>
             <name>ICryptoFactory</name>
             <instance>widevine</instance>
