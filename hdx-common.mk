@@ -208,8 +208,6 @@ PRODUCT_PACKAGES += \
     android.hardware.usb@1.3-service.basic \
     android.hardware.keymaster@4.1-service \
     android.hardware.gatekeeper@1.0-service.software \
-    android.hardware.drm@1.0-impl \
-    android.hardware.drm@1.0-service \
     android.hardware.drm-service.clearkey \
     com.android.future.usb.accessory
 
@@ -233,6 +231,17 @@ PRODUCT_COPY_FILES += \
 # it — the PRODUCT_COPY_FILES above already overrides the shipped vendor lib with the Nougat
 # protobuf. (libprotobuf-cpp-full-vendorcompat is left intact.)
 PRODUCT_PACKAGES_REMOVE += libprotobuf-cpp-lite-vendorcompat
+
+# a16-port: Widevine L3 via the modern libwvhidl HIDL stack (donor: Redmi 9A "dandelion",
+# MT6765, Android 11, 32-bit armv7, drm@1.3). Soong prebuilts in device/.../widevine/Android.bp
+# (cc_prebuilt_binary + cc_prebuilt_library_shared, vendor:true) so the VENDOR variants of the
+# android.hardware.drm@1.x HIDL interface libs install to /vendor/lib (the vendor linker
+# namespace can't reach /system/lib). The service backs IDrmFactory+ICryptoFactory (widevine)
+# with ONE shared WVCdm singleton -> fixes the two-CDM "unable to find session" decrypt bug.
+# liboemcrypto.so is intentionally absent -> libwvhidl falls back to built-in SOFTWARE L3.
+PRODUCT_PACKAGES += \
+    android.hardware.drm@1.3-service.widevine \
+    libwvhidl
 
 # Net / misc
 PRODUCT_PACKAGES += \
