@@ -1,0 +1,21 @@
+cc_binary {
+    name: "android.hardware.health-service.hdx",
+    relative_install_path: "hw",
+    vendor: true,
+    init_rc: ["android.hardware.health-service.hdx.rc"],
+    vintf_fragments: ["android.hardware.health-service.hdx.xml"],
+    defaults: [
+        "libhealth_aidl_common_defaults",
+    ],
+    static_libs: [
+        "libhealth_aidl_impl",
+    ],
+    srcs: ["main.cpp"],
+    cflags: [
+        "-DCHARGER_FORCE_NO_UI=1",
+    ],
+    overrides: [
+        "charger",
+        "android.hardware.health@2.1-service",
+    ],
+}

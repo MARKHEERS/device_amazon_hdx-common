@@ -203,8 +203,8 @@ PRODUCT_PACKAGES += \
     android.hardware.power-service.hdx \
     android.hardware.power.stats-service.example \
     libpower.vendor \
-    android.hardware.health@2.1-impl \
-    android.hardware.health@2.1-service \
+    android.hardware.health-service.example \
+    android.hardware.health-service.example_recovery \
     android.hardware.usb@1.3-service.basic \
     android.hardware.keymaster@4.1-service \
     android.hardware.gatekeeper@1.0-service.software \
@@ -339,3 +339,4 @@ PRODUCT_PACKAGES_REMOVE += \
 # itself). See CGROUP_FIX_PLAN.md.
 PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/configs/cgroups.json:$(TARGET_COPY_OUT_VENDOR)/etc/cgroups.json
+

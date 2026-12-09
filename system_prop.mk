@@ -112,3 +112,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.hardware.sensors=hdx
+
+# Mjölnir branding
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.mjolnir.version=1.0 \
+    ro.mjolnir.codename=thor

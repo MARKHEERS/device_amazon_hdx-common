@@ -25,5 +25,11 @@
      value at runtime for some things) -->
     <bool name="config_recents_interface_for_tablets">true</bool>
 
+    <!-- Mjölnir: default Quick Settings tiles, with the Mjölnir tile pinned on the
+         top row so it is present and enabled out of the box. -->
+    <string name="quick_settings_tiles_default" translatable="false">
+        internet,custom(org.thor.tweaks/.TweakTile),bt,flashlight,dnd,alarm,airplane,controls,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,custom(com.android.permissioncontroller/.permission.service.v33.SafetyCenterQsTileService)
+    </string>
+
 </resources>
 
